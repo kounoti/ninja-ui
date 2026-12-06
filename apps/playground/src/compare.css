@@ -1,0 +1,57 @@
+/* 触り比べの画面(iframe の中)。部品の見た目を邪魔しないよう、枠は控えめにする */
+body {
+  margin: 0;
+  padding: 20px;
+  background: #f6f4ef;
+  color: #23292c;
+  font-family: system-ui, -apple-system, "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif;
+  line-height: 1.6;
+}
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 16px;
+}
+
+.card {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid #d9d4c7;
+  border-radius: 6px;
+  background: #fff;
+}
+
+.card h2 {
+  margin: 0;
+  font-size: 0.95rem;
+}
+
+.card header p {
+  margin: 2px 0 0;
+  color: #5d696f;
+  font-size: 0.8125rem;
+}
+
+.stage {
+  display: grid;
+  place-items: center;
+  min-height: 180px;
+  padding: 24px 16px;
+  border-radius: 4px;
+  background:
+    linear-gradient(#0000 calc(100% - 1px), #ece8dd 0) 0 0 / 100% 20px,
+    #faf8f3;
+}
+
+.card code {
+  color: #5d696f;
+  font-size: 0.75rem;
+  overflow-wrap: anywhere;
+}
+
+.empty {
+  color: #5d696f;
+}

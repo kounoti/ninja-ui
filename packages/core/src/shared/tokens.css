@@ -1,0 +1,13 @@
+/*
+ * 色の参考値。強制しない。
+ * labs の案は自由に色を決めてよい。使う時は var(--ninja-ink, #17161c) のように
+ * 予備の値を添えると、このファイルを読み込んでいないページでも崩れない。
+ */
+:root {
+  --ninja-ink: #17161c; /* 墨 */
+  --ninja-paper: #f3ecdf; /* 和紙 */
+  --ninja-indigo: #26324f; /* 藍 */
+  --ninja-vermilion: #c8452c; /* 朱 */
+  --ninja-moss: #56633f; /* 苔 */
+  --ninja-clay: #a9896a; /* 土 */
+}

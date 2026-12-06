@@ -1,0 +1,21 @@
+{
+  "name": "@ninja-ui/playground",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "確認環境。ビフォーとアフターの切り替え、案の触り比べ",
+  "scripts": {
+    "dev": "vite",
+    "dev:lan": "vite --host",
+    "build": "vite build",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@ninja-ui/core": "workspace:*",
+    "@ninja-ui/labs": "workspace:*"
+  },
+  "devDependencies": {
+    "typescript": "^7.0.2",
+    "vite": "^8.4.1"
+  }
+}

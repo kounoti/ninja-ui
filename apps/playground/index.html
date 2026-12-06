@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Ninja UI 確認環境</title>
+    <link rel="stylesheet" href="/src/shell.css" />
+  </head>
+  <body>
+    <header class="bar">
+      <h1 class="title">Ninja UI <span>確認環境</span></h1>
+
+      <div class="tabs" role="tablist" aria-label="表示の切り替え">
+        <button role="tab" data-view="before" type="button">ビフォー</button>
+        <button role="tab" data-view="after" type="button">アフター</button>
+        <button role="tab" data-view="split" type="button">並べる</button>
+        <button role="tab" data-view="compare" type="button">触り比べ</button>
+      </div>
+
+      <fieldset class="group" aria-label="幅">
+        <button data-width="full" type="button">全幅</button>
+        <button data-width="pc" type="button">PC</button>
+        <button data-width="tablet" type="button">タブレット</button>
+        <button data-width="phone" type="button">スマホ</button>
+      </fieldset>
+    </header>
+
+    <div class="picks" id="picks"></div>
+    <main class="stage" id="stage"></main>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

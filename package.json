@@ -1,0 +1,32 @@
+{
+  "name": "ninja-ui-monorepo",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "触って楽しい、からくりの UI 部品集",
+  "license": "MIT",
+  "packageManager": "pnpm@11.6.0",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "pnpm --filter @ninja-ui/playground dev",
+    "dev:lan": "pnpm --filter @ninja-ui/playground dev:lan",
+    "build": "pnpm -r --if-present build",
+    "typecheck": "pnpm -r --if-present typecheck",
+    "lint": "biome check .",
+    "format": "biome check --write .",
+    "test": "vitest run",
+    "check:deps": "node tools/check-deps.mjs",
+    "check": "pnpm lint && pnpm typecheck && pnpm test && pnpm check:deps",
+    "new:lab": "node tools/new-lab.mjs",
+    "promote": "node tools/promote.mjs"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.6.10",
+    "happy-dom": "^21.0.4",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.1",
+    "vitest": "^5.1.2"
+  }
+}

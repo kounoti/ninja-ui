@@ -1,0 +1,6 @@
+{
+  "author": "kounoti",
+  "kind": "button",
+  "aim": "押している間は面が沈み、離すと少し跳ねて戻る",
+  "replaces": "button.send"
+}

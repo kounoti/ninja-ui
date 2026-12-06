@@ -1,0 +1,144 @@
+import { defineLab, findLab, type Lab, labsByKind } from "@ninja-ui/labs/registry";
+import compareCss from "./compare.css?inline";
+import { sampleFor } from "./samples";
+import { applySwap } from "./swap";
+
+/**
+ * iframe の中で動く側。
+ *
+ *   /frame.html?pick=button:kounoti/button-shizumu  … ビフォーのページを読み込み、部品を載せ替える
+ *   /frame.html?mode=compare&kind=button            … 同じ種類の案を並べる
+ *
+ * カスタム要素の登録は窓(iframe)ごとに別なので、登録と載せ替えはこの中で行う。
+ */
+
+const BEFORE_URL = "/before-site/index.html";
+
+const params = new URLSearchParams(location.search);
+
+if (params.get("mode") === "compare") {
+  await renderCompare(params.get("kind"));
+} else {
+  await renderSite(params.getAll("pick"));
+}
+
+/** 親の画面に結果を知らせる(どの案を、何か所に当てたか) */
+function report(applied: { key: string; selector: string; count: number }[]) {
+  parent.postMessage({ type: "ninja:applied", applied }, location.origin);
+}
+
+async function renderSite(picks: string[]): Promise<void> {
+  const response = await fetch(BEFORE_URL);
+  const source = new DOMParser().parseFromString(await response.text(), "text/html");
+  const base = new URL(BEFORE_URL, location.origin);
+
+  // 相対の URL を、ビフォーのページの場所から見た絶対の URL に直す。
+  // ページ内のリンク(#faq)はそのままにする。<base> を使うと、これが別のページへ飛んでしまう。
+  for (const el of Array.from(source.querySelectorAll("[href], [src]"))) {
+    for (const name of ["href", "src"]) {
+      const value = el.getAttribute(name);
+      if (value && !value.startsWith("#")) {
+        el.setAttribute(name, new URL(value, base).pathname);
+      }
+    }
+  }
+
+  document.documentElement.lang = source.documentElement.lang;
+  document.title = source.title;
+  for (const node of Array.from(source.head.children)) {
+    if (node.tagName !== "TITLE" && node.tagName !== "META") {
+      document.head.append(document.importNode(node, true));
+    }
+  }
+
+  const scripts = Array.from(source.body.querySelectorAll("script"));
+  for (const script of scripts) script.remove();
+  document.body.className = source.body.className;
+  document.body.replaceChildren(
+    ...Array.from(source.body.childNodes).map((node) => document.importNode(node, true)),
+  );
+
+  // ページ自身のスクリプトを先に動かす。実際のサイトでも、部品は後から載る。
+  // DOMParser で読んだ script は実行されないので、作り直して差し込む。
+  for (const original of scripts) await runScript(original);
+
+  const applied: { key: string; selector: string; count: number }[] = [];
+  for (const pick of picks) {
+    const key = pick.slice(pick.indexOf(":") + 1);
+    const lab = findLab(key);
+    if (!lab?.meta.replaces) continue;
+    await defineLab(lab);
+    const count = applySwap(document, {
+      selector: lab.meta.replaces,
+      tag: lab.tag,
+      mode: lab.meta.mode ?? "replace",
+    });
+    applied.push({ key: lab.key, selector: lab.meta.replaces, count });
+  }
+  report(applied);
+}
+
+function runScript(original: HTMLScriptElement): Promise<void> {
+  return new Promise((resolve) => {
+    const script = document.createElement("script");
+    for (const attr of Array.from(original.attributes)) {
+      script.setAttribute(attr.name, attr.value);
+    }
+    script.textContent = original.textContent;
+    if (script.src) {
+      script.addEventListener("load", () => resolve());
+      script.addEventListener("error", () => resolve());
+      document.body.append(script);
+    } else {
+      document.body.append(script);
+      resolve();
+    }
+  });
+}
+
+async function renderCompare(kind: string | null): Promise<void> {
+  const style = document.createElement("style");
+  style.textContent = compareCss;
+  document.head.append(style);
+
+  const candidates: Lab[] = (kind ? labsByKind().get(kind) : undefined) ?? [];
+  if (candidates.length === 0) {
+    const empty = document.createElement("p");
+    empty.className = "empty";
+    empty.textContent = kind
+      ? `「${kind}」の案は、まだありません。pnpm new:lab ${kind} <案の名前> で作れます。`
+      : "種類を選んでください。";
+    document.body.append(empty);
+    return;
+  }
+
+  const list = document.createElement("div");
+  list.className = "cards";
+  for (const lab of candidates) {
+    await defineLab(lab);
+
+    const card = document.createElement("section");
+    card.className = "card";
+
+    const head = document.createElement("header");
+    const name = document.createElement("h2");
+    name.textContent = lab.key;
+    const aim = document.createElement("p");
+    aim.textContent = lab.meta.aim ?? "(ねらいは未記入)";
+    head.append(name, aim);
+
+    const stage = document.createElement("div");
+    stage.className = "stage";
+    const el = document.createElement(lab.tag);
+    // 見本の中身は、案を作った本人が meta.json に書いた HTML。手元の確認環境だけで使う
+    el.innerHTML = sampleFor(lab);
+    stage.append(el);
+
+    const tag = document.createElement("code");
+    tag.textContent = `<${lab.tag}>`;
+
+    card.append(head, stage, tag);
+    list.append(card);
+  }
+  document.body.append(list);
+}

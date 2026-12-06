@@ -1,0 +1,6 @@
+{
+  "author": "kounoti",
+  "kind": "menu",
+  "aim": "手裏剣を押すと回って開く。重ねた項目に小さな手裏剣が刺さる",
+  "replaces": "nav.site-nav"
+}

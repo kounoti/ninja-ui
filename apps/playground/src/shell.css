@@ -1,0 +1,198 @@
+/* 確認環境の外枠。主役は中のページなので、枠は静かにする */
+:root {
+  --ink: #17161c;
+  --ink-2: #24232b;
+  --paper: #f3ecdf;
+  --muted: #a7a196;
+  --line: #3a3842;
+  --accent: #c8452c;
+  color-scheme: dark;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  height: 100%;
+}
+
+body {
+  display: grid;
+  grid-template-rows: auto auto 1fr;
+  margin: 0;
+  background: var(--ink);
+  color: var(--paper);
+  font-family: system-ui, -apple-system, "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 20px;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--line);
+}
+
+.title {
+  margin: 0;
+  font-size: 15px;
+  letter-spacing: 0.04em;
+}
+
+.title span {
+  margin-inline-start: 6px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.tabs,
+.group {
+  display: flex;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+
+.group {
+  min-inline-size: 0;
+  margin: 0;
+  margin-inline-start: auto;
+}
+
+.bar button {
+  padding: 6px 12px;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  cursor: pointer;
+}
+
+.bar button:hover {
+  color: var(--paper);
+}
+
+.bar button[aria-selected="true"],
+.bar button[aria-pressed="true"] {
+  background: var(--paper);
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.picks {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  min-height: 44px;
+  padding: 8px 16px;
+  border-bottom: 1px solid var(--line);
+  background: var(--ink-2);
+  color: var(--muted);
+}
+
+.pick {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.pick span {
+  color: var(--paper);
+  font-weight: 600;
+}
+
+.pick select {
+  max-width: 100%;
+  padding: 4px 8px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--ink);
+  color: var(--paper);
+  font: inherit;
+}
+
+.applied {
+  flex-basis: 100%;
+  margin: 0;
+  font-size: 12px;
+}
+
+.stage {
+  display: flex;
+  gap: 12px;
+  min-height: 0;
+  padding: 12px;
+  overflow: auto;
+}
+
+.pane {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  flex: 1 1 0;
+  gap: 6px;
+  min-width: 0;
+  min-height: 0;
+}
+
+.pane h2 {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+}
+
+/* 幅を指定した時は、その幅のまま中央に置く。入りきらなければ横に送れる */
+.viewport {
+  inline-size: 100%;
+  max-inline-size: none;
+  min-height: 0;
+  margin-inline: auto;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  overflow: hidden;
+  background: #fff;
+}
+
+.pane:has(.viewport[style]) {
+  flex: 0 0 auto;
+  margin-inline: auto;
+}
+
+.viewport iframe {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  min-block-size: 480px;
+  border: 0;
+}
+
+/* 画面が狭い時は、並べる表示を縦に積む */
+@media (max-width: 899px) {
+  .stage[data-view="split"] {
+    flex-direction: column;
+  }
+
+  .stage[data-view="split"] .pane {
+    flex: 0 0 70vh;
+  }
+
+  .group {
+    margin-inline-start: 0;
+  }
+}
+
+.bar button:focus-visible,
+.pick select:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}

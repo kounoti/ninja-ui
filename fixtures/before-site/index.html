@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>忍びの里 かげろう｜観光案内(架空)</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <header class="site-header">
+      <a class="brand" href="#top">忍びの里 かげろう</a>
+      <nav class="site-nav" aria-label="メインメニュー">
+        <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="nav-list">
+          <span class="bars" aria-hidden="true"></span>
+          <span class="visually-hidden">メニュー</span>
+        </button>
+        <ul id="nav-list">
+          <li><a href="#spots">見どころ</a></li>
+          <li><a href="#experience">体験</a></li>
+          <li><a href="#faq">よくある質問</a></li>
+          <li><a href="#access">アクセス</a></li>
+          <li><a href="#contact">お問い合わせ</a></li>
+        </ul>
+      </nav>
+    </header>
+
+    <main id="top">
+      <section class="hero">
+        <div class="hero-text">
+          <p class="eyebrow">観光案内</p>
+          <h1>山あいに残る、忍びの里。</h1>
+          <p>
+            かげろうは、屋敷のからくりと手仕事が今も残る小さな里です。
+            屋敷の見学、手裏剣の体験、里の食事をご案内します。
+          </p>
+          <a class="cta" href="#access">アクセスを見る</a>
+        </div>
+        <svg class="hero-art" viewBox="0 0 400 220" role="img" aria-label="山並みと屋敷の絵">
+          <rect width="400" height="220" fill="#dfe6ea" />
+          <path d="M0 160 70 90 130 140 200 60 280 150 340 110 400 160V220H0Z" fill="#9fb0b8" />
+          <path d="M0 185 90 140 170 180 250 135 330 175 400 150V220H0Z" fill="#6f838c" />
+          <path d="M150 190v-34l50-22 50 22v34Z" fill="#3d4a50" />
+          <path d="M140 158 200 130 260 158 252 164 200 140 148 164Z" fill="#2b3438" />
+          <rect x="190" y="168" width="20" height="22" fill="#dfe6ea" />
+        </svg>
+      </section>
+
+      <section id="spots" class="section">
+        <h2>見どころ</h2>
+        <ul class="cards">
+          <li class="card">
+            <h3>からくり屋敷</h3>
+            <p>回る壁、隠し階段、抜け穴。案内人の説明つきで見学できます。</p>
+            <p class="meta">所要 約40分 ／ 9:00〜16:30</p>
+          </li>
+          <li class="card">
+            <h3>組紐の工房</h3>
+            <p>糸を組んで帯締めを作る工房です。職人の手元を間近で見られます。</p>
+            <p class="meta">所要 約20分 ／ 10:00〜15:00</p>
+          </li>
+          <li class="card">
+            <h3>城あとの石垣</h3>
+            <p>里を見下ろす高い石垣。上まで歩いて10分ほどです。</p>
+            <p class="meta">終日 ／ 無料</p>
+          </li>
+        </ul>
+
+        <h3 class="sub">里の風景</h3>
+        <section class="carousel" aria-roledescription="カルーセル" aria-label="里の風景">
+          <ul class="slides">
+            <li class="slide" style="--tone: #9fb0b8"><span>朝霧の山並み</span></li>
+            <li class="slide" style="--tone: #b7ab8f"><span>屋敷の土壁</span></li>
+            <li class="slide" style="--tone: #8f9f86"><span>石垣と苔</span></li>
+            <li class="slide" style="--tone: #a58f9a"><span>工房の糸</span></li>
+          </ul>
+          <div class="carousel-nav">
+            <button class="prev" type="button">前へ</button>
+            <button class="next" type="button">次へ</button>
+          </div>
+        </section>
+      </section>
+
+      <section id="news" class="section">
+        <h2>お知らせ</h2>
+        <p>
+          12月の営業時間が変わります。
+          <button class="notice-open" type="button">くわしく見る</button>
+        </p>
+        <dialog class="notice" aria-labelledby="notice-title">
+          <h3 id="notice-title">12月の営業時間</h3>
+          <p>12月は日の入りが早いため、屋敷の見学は15時30分で受付を終わります。</p>
+          <form method="dialog">
+            <button class="notice-close" type="submit">閉じる</button>
+          </form>
+        </dialog>
+      </section>
+
+      <section id="experience" class="section alt">
+        <h2>体験</h2>
+        <table class="table">
+          <thead>
+            <tr><th>体験</th><th>時間</th><th>料金</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>手裏剣打ち</td><td>15分</td><td>500円</td></tr>
+            <tr><td>忍者衣装の貸し出し</td><td>1日</td><td>1,500円</td></tr>
+            <tr><td>組紐づくり</td><td>60分</td><td>2,000円</td></tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section id="faq" class="section">
+        <h2>よくある質問</h2>
+        <details class="faq">
+          <summary>雨の日でも見学できますか</summary>
+          <p>屋敷と工房は屋内なので見学できます。石垣への道は滑りやすいのでご注意ください。</p>
+        </details>
+        <details class="faq">
+          <summary>子ども連れでも楽しめますか</summary>
+          <p>手裏剣打ちは小学生から体験できます。屋敷の中はベビーカーを入口でお預かりします。</p>
+        </details>
+        <details class="faq">
+          <summary>予約は必要ですか</summary>
+          <p>見学は予約不要です。組紐づくりは前日までにお問い合わせください。</p>
+        </details>
+      </section>
+
+      <section id="access" class="section alt">
+        <h2>アクセス</h2>
+        <dl class="access">
+          <dt>電車</dt>
+          <dd>かげろう駅から歩いて12分</dd>
+          <dt>車</dt>
+          <dd>里の入口に駐車場(40台・無料)</dd>
+          <dt>休み</dt>
+          <dd>毎週水曜、年末年始</dd>
+        </dl>
+      </section>
+
+      <section id="contact" class="section">
+        <h2>お問い合わせ</h2>
+        <form class="contact" novalidate>
+          <label>
+            お名前
+            <input name="name" type="text" autocomplete="name" />
+          </label>
+          <label>
+            ご用件
+            <textarea name="message" rows="4"></textarea>
+          </label>
+          <button class="send" type="submit">送信する</button>
+          <p class="form-result" role="status" hidden>
+            送信しました(このページは見本なので、実際には送られません)。
+          </p>
+        </form>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <p>忍びの里 かげろう 観光案内</p>
+      <p class="note">これは Ninja UI の確認用に作った、架空の観光サイトです。</p>
+    </footer>
+
+    <script src="script.js"></script>
+  </body>
+</html>

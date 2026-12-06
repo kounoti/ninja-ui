@@ -1,0 +1,18 @@
+{
+  "name": "@ninja-ui/core",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "採用した部品(安定)。名前は仮で、公開の前に確定する",
+  "license": "MIT",
+  "exports": {
+    ".": "./src/index.ts",
+    "./shared/*": "./src/shared/*.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "typescript": "^7.0.2"
+  }
+}

@@ -1,0 +1,13 @@
+# だれがどこを見るか。プルリクエストで、自動で見る人に入る。
+# 下に書いた行が優先される。
+
+# 全体(確認環境、道具、文書、設定)
+*                              @kounoti
+
+# 採用した部品は 3 人で見る
+/packages/core/                @kounoti @ukapmihs @kimatata
+
+# 試作は、それぞれ自分の場所
+/packages/labs/src/kounoti/    @kounoti
+/packages/labs/src/ukapmihs/   @ukapmihs
+/packages/labs/src/kimatata/   @kimatata

@@ -1,0 +1,68 @@
+[
+  {
+    "kind": "button",
+    "label": "ボタン",
+    "replaces": "button.send",
+    "sample": "予約する"
+  },
+  {
+    "kind": "menu",
+    "label": "ハンバーガーメニュー",
+    "replaces": "nav.site-nav",
+    "sample": "<ul><li><a href=\"#spots\">見どころ</a></li><li><a href=\"#experience\">体験</a></li><li><a href=\"#faq\">よくある質問</a></li><li><a href=\"#access\">アクセス</a></li></ul>"
+  },
+  {
+    "kind": "dialog",
+    "label": "ダイアログ",
+    "replaces": "dialog.notice",
+    "sample": "<p>からくり屋敷の見学は、9時から16時30分までです。</p>"
+  },
+  {
+    "kind": "carousel",
+    "label": "カルーセル",
+    "replaces": ".carousel",
+    "sample": "<ul><li>からくり屋敷</li><li>組紐の工房</li><li>城あとの石垣</li></ul>"
+  },
+  {
+    "kind": "form",
+    "label": "フォーム(入力欄)",
+    "replaces": "form.contact",
+    "sample": "<label>お名前 <input name=\"name\" type=\"text\" /></label>"
+  },
+  {
+    "kind": "accordion",
+    "label": "アコーディオン",
+    "replaces": "details.faq",
+    "sample": "<details><summary>雨の日でも見学できますか</summary><p>屋敷と工房は屋内なので見学できます。</p></details>"
+  },
+  {
+    "kind": "tabs",
+    "label": "タブ",
+    "replaces": null,
+    "sample": "<button>見学</button><button>体験</button><button>食事</button>"
+  },
+  {
+    "kind": "card",
+    "label": "カード",
+    "replaces": "li.card",
+    "sample": "<h3>からくり屋敷</h3><p>回る壁、隠し階段、抜け穴。</p>"
+  },
+  {
+    "kind": "toast",
+    "label": "お知らせ(トースト)",
+    "replaces": null,
+    "sample": "予約を受け付けました"
+  },
+  {
+    "kind": "tooltip",
+    "label": "ツールチップ",
+    "replaces": null,
+    "sample": "所要 約40分"
+  },
+  {
+    "kind": "loader",
+    "label": "読み込み表示",
+    "replaces": null,
+    "sample": ""
+  }
+]

@@ -1,0 +1,24 @@
+{
+  "name": "@ninja-ui/labs",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "試作の置き場。src/<GitHub のユーザー名>/<種類-案>/ に自由に作る",
+  "license": "MIT",
+  "exports": {
+    "./registry": "./registry/index.ts",
+    "./registry/naming": "./registry/naming.ts",
+    "./kinds": "./registry/kinds.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@ninja-ui/core": "workspace:*",
+    "lit": "^3.3.3"
+  },
+  "devDependencies": {
+    "typescript": "^7.0.2",
+    "vite": "^8.4.1"
+  }
+}

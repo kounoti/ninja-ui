@@ -1,0 +1,376 @@
+/*
+ * 架空の観光サイト(ビフォー)。
+ * 情報はきちんと伝わるが、遊び心は無い、という状態をあえて作っている。
+ */
+:root {
+  --text: #23292c;
+  --muted: #5d696f;
+  --line: #d5dcdf;
+  --bg: #ffffff;
+  --bg-alt: #f4f6f7;
+  --brand: #2f5d73;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: system-ui, -apple-system, "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif;
+  line-height: 1.8;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ヘッダー */
+.site-header {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 10px 20px;
+  border-bottom: 1px solid var(--line);
+  background: var(--bg);
+}
+
+.brand {
+  color: var(--text);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.site-nav ul {
+  display: flex;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.site-nav a {
+  display: block;
+  padding: 8px 10px;
+  color: var(--text);
+  text-decoration: none;
+}
+
+.site-nav a:hover {
+  text-decoration: underline;
+}
+
+.nav-toggle {
+  display: none;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--bg);
+}
+
+.bars,
+.bars::before,
+.bars::after {
+  display: block;
+  width: 20px;
+  height: 2px;
+  margin: 0 auto;
+  background: var(--text);
+}
+
+.bars::before,
+.bars::after {
+  content: "";
+  position: relative;
+}
+
+.bars::before {
+  top: -6px;
+}
+
+.bars::after {
+  top: 4px;
+}
+
+@media (max-width: 719px) {
+  .site-nav {
+    position: relative;
+  }
+
+  .nav-toggle {
+    display: block;
+  }
+
+  .site-nav ul {
+    position: absolute;
+    top: calc(100% + 10px);
+    right: 0;
+    display: none;
+    flex-direction: column;
+    width: min(78vw, 300px);
+    padding: 8px;
+    border: 1px solid var(--line);
+    background: var(--bg);
+  }
+
+  .site-nav.open ul {
+    display: flex;
+  }
+}
+
+/* 冒頭 */
+.hero {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 24px;
+  align-items: center;
+  max-width: 1040px;
+  margin: 0 auto;
+  padding: 40px 20px;
+}
+
+.eyebrow {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+h1 {
+  margin: 4px 0 12px;
+  font-size: clamp(1.6rem, 4vw, 2.2rem);
+  line-height: 1.4;
+}
+
+.hero-art {
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--line);
+}
+
+.cta,
+.send {
+  display: inline-block;
+  padding: 10px 20px;
+  border: 0;
+  border-radius: 4px;
+  background: var(--brand);
+  color: #fff;
+  font: inherit;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+/* 各節 */
+.section {
+  padding: 40px 20px;
+}
+
+.section > * {
+  max-width: 1000px;
+  margin-inline: auto;
+}
+
+.section.alt {
+  background: var(--bg-alt);
+}
+
+h2 {
+  margin-top: 0;
+  padding-bottom: 6px;
+  border-bottom: 2px solid var(--line);
+  font-size: 1.3rem;
+}
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 16px;
+  padding: 0;
+  list-style: none;
+}
+
+.card {
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--bg);
+}
+
+.card h3 {
+  margin: 0 0 4px;
+  font-size: 1.05rem;
+}
+
+.card p {
+  margin: 0;
+}
+
+.card p.meta {
+  margin-top: 8px;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.sub {
+  margin: 28px auto 8px;
+  font-size: 1.05rem;
+}
+
+/* カルーセル。横に送れる一覧と、前へ・次へのボタン */
+.slides {
+  display: flex;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  overflow-x: auto;
+  list-style: none;
+  scroll-snap-type: x mandatory;
+}
+
+.slide {
+  flex: 0 0 min(80%, 320px);
+  display: grid;
+  place-items: end start;
+  height: 160px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--tone);
+  color: #fff;
+  font-weight: 600;
+  scroll-snap-align: start;
+}
+
+.carousel-nav {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.carousel-nav button,
+.notice-open,
+.notice-close {
+  padding: 6px 14px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
+
+/* ダイアログ */
+.notice {
+  max-width: min(90vw, 420px);
+  padding: 20px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+}
+
+.notice::backdrop {
+  background: rgb(0 0 0 / 0.4);
+}
+
+.notice h3 {
+  margin: 0 0 8px;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  background: var(--bg);
+}
+
+.table th,
+.table td {
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  text-align: left;
+}
+
+.faq {
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.faq summary {
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.faq p {
+  margin: 8px 0 0;
+}
+
+.access {
+  display: grid;
+  grid-template-columns: 5em 1fr;
+  gap: 8px 16px;
+}
+
+.access dt {
+  font-weight: 600;
+}
+
+.access dd {
+  margin: 0;
+}
+
+.contact {
+  display: grid;
+  gap: 16px;
+  max-width: 520px;
+  margin-inline: auto 0;
+}
+
+.contact label {
+  display: grid;
+  gap: 4px;
+  font-weight: 600;
+}
+
+.contact input,
+.contact textarea {
+  width: 100%;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  font: inherit;
+}
+
+.contact .send {
+  justify-self: start;
+}
+
+.form-result {
+  margin: 0;
+  color: var(--brand);
+}
+
+.site-footer {
+  padding: 24px 20px;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 0.875rem;
+  text-align: center;
+}
+
+.site-footer p {
+  margin: 0;
+}

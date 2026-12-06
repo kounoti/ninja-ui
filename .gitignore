@@ -1,0 +1,16 @@
+node_modules/
+dist/
+coverage/
+.vite/
+*.tsbuildinfo
+
+# 秘密の情報は入れない
+.env
+.env.*
+!.env.example
+
+.DS_Store
+*.log
+
+# 手元の道具の設定
+.claude/
