@@ -1,7 +1,7 @@
 # AGENTS.md
 
 AI のコーディング支援(Claude Code、Codex など)が、このリポジトリで作業する時の決まりです。
-人が読む入口は [README.ja.md](./README.ja.md) と [CONTRIBUTING.md](./CONTRIBUTING.md)。
+人が読む入口は [README.md](./README.md) と [CONTRIBUTING.md](./CONTRIBUTING.md)。
 
 ## これは何か
 

@@ -1,24 +1,33 @@
 # Ninja UI
 
-**Playful, karakuri-inspired UI components.** A little delight for pages that already inform well.
+**正しく伝わる画面に、遊び心をひとつ。触って楽しい、からくりの UI 部品集。**
 
-[日本語の README はこちら](./README.ja.md)
+> 状態: 作りはじめ。名前(`Ninja UI`、`@ninja-ui/*`)は仮で、公開の前に確定します。
 
-> Status: early. The names (`Ninja UI`, `@ninja-ui/*`) are working titles and may change before the first release.
+## なぜ作るのか
 
-## Why
+「伊賀にはポテンシャルがあるのに、魅力が伝わり切っていない」。現地の方からそう聞いたのがきっかけです。
+いまある観光のサイトは、情報をきちんと伝えています。足りないと感じたのは遊び心でした。
 
-Iga, in Mie, Japan, is known as a home of the ninja. People there told us the region has a lot to offer, but its charm does not fully reach visitors. The existing sites convey information properly. What they rarely have is play.
+Ninja UI は、いまあるサイトを作り直す物ではありません。ページの 1〜3 か所を、
+触ると からくりのように返ってくる部品に載せ替える。その小さなフックが、
+伊賀を知るきっかけになれば、という試みです。
 
-Ninja UI is not a replacement for those sites. It is a hook: swap one to three parts of a page for components that respond to touch like a small mechanism (_karakuri_), and let each one carry a short note about where the idea comes from.
+| 決めていること      | 中身                                                                        |
+| ------------------- | --------------------------------------------------------------------------- |
+| 触って楽しい        | 見やすく整える道具は他にある。Ninja UI は、押す・開く・めくるの手応えを作る |
+| 足すだけ            | いまあるページの上で動く。標準のカスタム要素で、フレームワークを選ばない    |
+| 残す 1 つは人が選ぶ | 動きの案はたくさん作り、実際に触って「楽しい」と感じた物だけを残す          |
+| 由来を添える        | 部品ごとに、伊賀・忍者とのつながりを短く書く                                |
+| PC でもスマホでも   | どちらで触っても楽しめることを目指す                                        |
 
-- **Fun to touch.** Utility-first tools make information clear. Ninja UI aims at the feel of pressing, opening, and sliding.
-- **Add, don't replace.** Works on top of an existing page. Standard custom elements, no framework required.
-- **Chosen by hand.** We prototype many motions and keep the one that people enjoyed after actually touching it.
+くわしくは [docs/concept.md](./docs/concept.md)。
 
-## Try it
+## 動かす
 
-Requires Node 22+ and pnpm 11.
+くわしい手引きは [docs/getting-started.md](./docs/getting-started.md) にあります。
+
+Node 22 以上と pnpm 11 が必要です。
 
 ```bash
 pnpm install
@@ -28,57 +37,92 @@ pnpm install
 pnpm dev
 ```
 
-The playground opens a fictional tourism site with four views:
+確認環境が開きます。架空の観光サイト「忍びの里 かげろう」を題材に、4 つの見方を切り替えられます。
 
-| View     | What you see                                                 |
-| -------- | ------------------------------------------------------------ |
-| ビフォー | The original page                                            |
-| アフター | The same page with selected parts swapped for Ninja UI       |
-| 並べる   | Before and after, side by side                               |
-| 触り比べ | Every prototype of one kind (e.g. all buttons), side by side |
+| タブ     | 見える物                                           |
+| -------- | -------------------------------------------------- |
+| ビフォー | 元のページ                                         |
+| アフター | 選んだ部品を Ninja UI に載せ替えたページ           |
+| 並べる   | ビフォーとアフターを左右に                         |
+| 触り比べ | 同じ種類の案(たとえばボタンの全案)を横に並べて触る |
 
-You can switch the width (full / PC / tablet / phone). The state lives in the URL, so a link reproduces exactly what you were looking at.
+幅(全幅 / PC / タブレット / スマホ)も切り替えられます。いまの状態は URL に載るので、
+URL を送れば、相手も同じ画面を開けます。
 
-## Repository layout
+スマホの実機で触る時は、同じ Wi-Fi につないで次を使います。
+
+```bash
+pnpm dev:lan
+```
+
+## 部品を作る(3 人とも、ここから)
+
+```bash
+pnpm new:lab button kemuri
+```
+
+`packages/labs/src/<自分のユーザー名>/button-kemuri/` ができ、確認環境に自動で並びます。
+決まりは 3 つだけです。くわしくは [CONTRIBUTING.md](./CONTRIBUTING.md)。
+
+1. 自分のユーザー名のフォルダの中だけを触る
+2. `meta.json` に、種類とねらいを書く
+3. 他人の絵・音・文章を入れない(公開する予定のため)
+
+## フォルダ構成
 
 ```
 packages/
-  core/        Adopted components (stable). Tested and documented.
-  labs/        Prototypes. src/<GitHub username>/<kind>-<name>/. Anything goes.
-  wordpress/   WordPress block plugin (planned)
+  core/        採用した部品(安定)。検査と説明をそろえる
+  labs/        試作。src/<GitHub のユーザー名>/<種類>-<案>/。作り方は自由
+  wordpress/   WordPress のブロックのプラグイン(これから)
 apps/
-  playground/  Before / after viewer and prototype comparison
-  site/        Demo site (planned)
+  playground/  確認環境。ビフォー/アフターと触り比べ
+  site/        デモサイト(これから)
 fixtures/
-  before-site/ A fictional tourism site used as the "before"
-tools/         new-lab, promote, check-deps
-docs/          Concept, architecture, workflow, decisions
+  before-site/ ビフォーに使う、架空の観光サイト
+tools/         ひな形、採用、依存の向きの確認
+docs/          コンセプト、構成、進め方、決めたこと
 ```
 
-How a component is born:
+部品が生まれる流れ:
 
 ```
-labs (diverge) → compare by touch → promote → polish in core → ship
+labs で発散 → 触り比べ → 採用(promote) → core で磨く → 提供
 ```
 
-Lists and registries are built from the folder structure, so three people can work in parallel without editing the same file. See [docs/architecture.md](./docs/architecture.md) and [docs/workflow.md](./docs/workflow.md) (Japanese).
+一覧や登録のファイルは手で書かず、フォルダから自動で組みます。
+3 人が同じファイルを編集してぶつかる所を作らないためです。
 
-## Commands
+| 文書                                                         | 中身                                                 |
+| ------------------------------------------------------------ | ---------------------------------------------------- |
+| [docs/getting-started.md](./docs/getting-started.md)         | 用意する物、立ち上げ方、最初の試作、うまくいかない時 |
+| [docs/concept.md](./docs/concept.md)                         | 思い、コンセプト、決まり                             |
+| [docs/architecture.md](./docs/architecture.md)               | 構成、依存の向き、載せ替えの仕組み                   |
+| [docs/workflow.md](./docs/workflow.md)                       | 発散から採用までの進め方、ブランチ                   |
+| [docs/component-checklist.md](./docs/component-checklist.md) | 採用した部品が満たす条件                             |
+| [docs/shared-ideas.md](./docs/shared-ideas.md)               | 色や動きの参考(強制しない)                           |
+| [docs/decisions/](./docs/decisions/)                         | 決めたことと、その理由                               |
 
-| Command                        | What it does                                          |
-| ------------------------------ | ----------------------------------------------------- |
-| `pnpm dev`                     | Start the playground                                  |
-| `pnpm dev:lan`                 | Same, reachable from a phone on the same network      |
-| `pnpm new:lab <kind> [name]`   | Scaffold a prototype in your own folder               |
-| `pnpm promote <user>/<folder>` | Adopt a prototype into `core`                         |
-| `pnpm check`                   | Lint, typecheck, test, and dependency-direction check |
+## コマンド
 
-## Tech
+| コマンド                                   | すること                                     |
+| ------------------------------------------ | -------------------------------------------- |
+| `pnpm dev`                                 | 確認環境を立ち上げる                         |
+| `pnpm dev:lan`                             | 同じネットワークのスマホから開けるようにする |
+| `pnpm new:lab <種類> [案の名前]`           | 自分のフォルダに試作のひな形を作る           |
+| `pnpm promote <ユーザー名>/<案のフォルダ>` | 試作を `core` に採用する                     |
+| `pnpm check`                               | lint、型、検査、依存の向きをまとめて確かめる |
+| `pnpm format`                              | 書式をそろえる                               |
 
-Web Components (Lit where it helps, plain custom elements where it does not), TypeScript, Vite, pnpm workspaces, Biome, Vitest.
+## 技術
 
-## License
+Web Components(必要な所は Lit、要らない所は素のカスタム要素)、TypeScript、Vite、
+pnpm ワークスペース、Biome、Vitest。選んだ理由は [docs/decisions/](./docs/decisions/)。
 
-[MIT](./LICENSE). The WordPress plugin, when added, will be GPL-2.0-or-later as WordPress requires.
+## ライセンス
 
-The "before" site in `fixtures/` is fictional and written for this repository. It does not copy any real site.
+[MIT](./LICENSE)。WordPress のプラグインを足す時は、WordPress の決まりに合わせて
+GPL-2.0-or-later にします。
+
+`fixtures/` の「ビフォー」のサイトは、このリポジトリのために書いた架空の物です。
+実在のサイトの写しではありません。
