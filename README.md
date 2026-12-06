@@ -39,6 +39,10 @@ pnpm dev
 
 確認環境が開きます。架空の観光サイト「忍びの里 かげろう」を題材に、4 つの見方を切り替えられます。
 
+![確認環境で、タブと幅を切り替えている様子](./docs/images/playground/tour.gif)
+
+使い方は、動画つきで [docs/playground.md](./docs/playground.md) にまとめてあります。
+
 | タブ     | 見える物                                           |
 | -------- | -------------------------------------------------- |
 | ビフォー | 元のページ                                         |
@@ -98,6 +102,7 @@ labs で発散 → 触り比べ → 採用(promote) → core で磨く → 提�
 | [docs/getting-started.md](./docs/getting-started.md)         | 用意する物、立ち上げ方、最初の試作、うまくいかない時 |
 | [docs/concept.md](./docs/concept.md)                         | 思い、コンセプト、決まり                             |
 | [docs/architecture.md](./docs/architecture.md)               | 構成、依存の向き、載せ替えの仕組み                   |
+| [docs/playground.md](./docs/playground.md)                   | 確認環境の使い方(動画つき)                           |
 | [docs/workflow.md](./docs/workflow.md)                       | 発散から採用までの進め方、ブランチ                   |
 | [docs/component-checklist.md](./docs/component-checklist.md) | 採用した部品が満たす条件                             |
 | [docs/shared-ideas.md](./docs/shared-ideas.md)               | 色や動きの参考(強制しない)                           |
