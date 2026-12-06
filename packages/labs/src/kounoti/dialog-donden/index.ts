@@ -27,6 +27,8 @@ template.innerHTML = `
     font-weight: 700;
     cursor: pointer;
   }
+  /* all: unset は hidden の既定の非表示も消すので、書き戻す */
+  .opener[hidden] { display: none; }
   .opener:focus-visible, .close:focus-visible {
     outline: 2px solid var(--ninja-vermilion, #c8452c);
     outline-offset: 3px;
