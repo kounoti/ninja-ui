@@ -1,0 +1,7 @@
+{
+  "author": "kounoti",
+  "kind": "dialog",
+  "aim": "からくり屋敷の回る壁のように、横に回って現れ、回って消える",
+  "replaces": "dialog.notice",
+  "mode": "wrap"
+}

@@ -1,0 +1,6 @@
+{
+  "author": "kounoti",
+  "kind": "carousel",
+  "aim": "切り替えるたびに襖が閉まり、開くと次の 1 枚になっている",
+  "replaces": ".carousel"
+}

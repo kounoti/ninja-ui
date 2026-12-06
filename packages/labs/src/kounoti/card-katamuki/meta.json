@@ -1,0 +1,6 @@
+{
+  "author": "kounoti",
+  "kind": "card",
+  "aim": "指やカーソルに向かって板が傾き、離すとばねのように戻る",
+  "replaces": "li.card"
+}
