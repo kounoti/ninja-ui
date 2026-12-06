@@ -1,0 +1,55 @@
+/**
+ * 手裏剣の読み込み表示(仮の案)。
+ *
+ * 手裏剣が回り続ける。速く回るので、後ろに残像が 2 枚付いてくる。
+ * 「動きを減らす」の時は回さず、ゆっくり明るさだけを変える。
+ */
+
+const BLADE = "M0 -22 L5 -5 L22 0 L5 5 L0 22 L-5 5 L-22 0 L-5 -5 Z";
+
+const template = document.createElement("template");
+template.innerHTML = `
+<style>
+  :host {
+    display: inline-block;
+    inline-size: 3.5rem;
+    block-size: 3.5rem;
+    color: var(--ninja-ink, #17161c);
+  }
+  :host([hidden]) { display: none; }
+
+  svg { display: block; inline-size: 100%; block-size: 100%; overflow: visible; }
+  g { transform-origin: 0 0; animation: spin 900ms linear infinite; }
+  .ghost1 { opacity: 0.28; animation-delay: -70ms; }
+  .ghost2 { opacity: 0.12; animation-delay: -140ms; }
+  path { fill: currentColor; }
+  circle { fill: var(--ninja-paper, #f3ecdf); }
+
+  @keyframes spin { to { rotate: 1turn; } }
+  @keyframes breathe { 50% { opacity: 0.35; } }
+
+  @media (prefers-reduced-motion: reduce) {
+    g { animation: none; }
+    .ghost1, .ghost2 { display: none; }
+    svg { animation: breathe 1600ms ease-in-out infinite; }
+  }
+</style>
+<svg viewBox="-26 -26 52 52" aria-hidden="true">
+  <g class="ghost2"><path d="${BLADE}" /></g>
+  <g class="ghost1"><path d="${BLADE}" /></g>
+  <g><path d="${BLADE}" /><circle r="3.5" /></g>
+</svg>
+`;
+
+export default class LoaderShuriken extends HTMLElement {
+  constructor() {
+    super();
+    this.attachShadow({ mode: "open" }).appendChild(template.content.cloneNode(true));
+  }
+
+  connectedCallback(): void {
+    // 読み上げには「読み込み中」と伝える。絵そのものは読ませない
+    if (!this.hasAttribute("role")) this.setAttribute("role", "status");
+    if (!this.hasAttribute("aria-label")) this.setAttribute("aria-label", "読み込み中");
+  }
+}

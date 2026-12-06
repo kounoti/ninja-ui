@@ -1,0 +1,7 @@
+{
+  "author": "kounoti",
+  "kind": "form",
+  "aim": "入力欄に入ると、下に筆の線がすっと引かれる",
+  "replaces": "form.contact",
+  "mode": "wrap"
+}
