@@ -153,6 +153,7 @@ lint、型、検査、依存の向きをまとめて確かめます。書式の�
 pnpm format
 ```
 
+作業は `develop` から切ったブランチで行い、`develop` に向けて出します(`main` には直接入れません)。
 ブランチの名前と、プルリクエストの出し方は [CONTRIBUTING.md](../CONTRIBUTING.md) にあります。
 
 ## コマンドの一覧

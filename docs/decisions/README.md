@@ -8,6 +8,7 @@
 | [0001](./0001-web-components.md)        | 部品は Web Components(自立したカスタム要素)で作る      |
 | [0002](./0002-labs-and-core.md)         | 1 つのリポジトリの中で、試作(labs)と採用(core)を分ける |
 | [0003](./0003-fictional-before-site.md) | ビフォーのサイトは、架空の物を自分たちで書く           |
+| [0004](./0004-develop-and-main.md)      | 開発は develop に集め、main には持ち主がまとめて入れる |
 
 ## 書き方
 
