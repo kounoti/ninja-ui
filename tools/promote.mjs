@@ -9,7 +9,7 @@
 
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, relative } from "node:path";
-import { CORE_SRC, fail, LABS_SRC, parseArgs, pascal, ROOT, readKinds } from "./lib.mjs";
+import { CORE_SRC, fail, LABS_SRC, parseArgs, pascal, ROOT, readKinds, SEGMENT } from "./lib.mjs";
 
 const { positional, options } = parseArgs(process.argv.slice(2), {
   flags: ["dry-run", "force"],
@@ -22,6 +22,10 @@ if (key?.split("/").length !== 2) {
 }
 
 const [user, dirName] = key.split("/");
+// 名前はそのまま場所とタグ名になる。`..` などが混ざると、決めた場所の外を読み書きしてしまう
+if (!SEGMENT.test(user) || !SEGMENT.test(dirName)) {
+  fail(`名前は小文字の英数字とハイフンだけにしてください: ${key}`);
+}
 const labDir = join(LABS_SRC, user, dirName);
 if (!existsSync(join(labDir, "index.ts"))) {
   fail(`見つかりません: ${relative(ROOT, labDir)}/index.ts`);
@@ -30,6 +34,10 @@ if (!existsSync(join(labDir, "index.ts"))) {
 const metaPath = join(labDir, "meta.json");
 const meta = existsSync(metaPath) ? JSON.parse(readFileSync(metaPath, "utf8")) : {};
 const kind = meta.kind ?? dirName.split("-")[0];
+// meta.json は他の人の PR からも入る。種類は出力先のフォルダ名と、生成するコードに入るので確かめる
+if (typeof kind !== "string" || !SEGMENT.test(kind)) {
+  fail(`meta.json の kind は小文字の英数字とハイフンだけにしてください: ${JSON.stringify(kind)}`);
+}
 const label = readKinds().find((k) => k.kind === kind)?.label ?? kind;
 const tag = `ninja-${kind}`;
 const className = `Ninja${pascal(kind)}`;

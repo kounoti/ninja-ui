@@ -1,0 +1,8 @@
+# ワークフローの Action は、タグではなくコミットの SHA で固定している
+# (タグは後から差し替えられるため)。固定した SHA が古くならないよう、週に 1 回、更新の PR を出す。
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
