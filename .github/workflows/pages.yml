@@ -1,0 +1,46 @@
+name: Pages
+
+# develop に入った最新の確認環境を、GitHub Pages に置く。
+# ローカルで立ち上げなくても、URL を開けば触れるようにする。
+
+on:
+  push:
+    branches: [develop]
+  workflow_dispatch:
+
+# 置く作業は 1 つずつ。途中の物は止めず、次の 1 つだけを待たせる
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @ninja-ui/playground build
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: apps/playground/dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

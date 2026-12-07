@@ -28,6 +28,9 @@ function reloadOnLabChange(): Plugin {
 }
 
 export default defineConfig({
+  // どの場所に置いても動くよう、読み込む物を相対の場所で指す。
+  // GitHub Pages は https://<持ち主>.github.io/ninja-ui/ の下で配る。
+  base: "./",
   // fixtures/before-site/ を /before-site/ としてそのまま配る。
   // ビフォーのページには手を入れない、という約束を配り方でも守る。
   publicDir: fileURLToPath(new URL("../../fixtures", import.meta.url)),
