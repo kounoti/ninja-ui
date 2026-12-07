@@ -25,6 +25,11 @@ Ninja UI は、いまあるサイトを作り直す物ではありません。�
 
 ## 動かす
 
+手元で立ち上げずに触るだけなら、`develop` の最新をここに置いています。
+
+<https://kounoti.github.io/ninja-ui/>
+
+手元で動かす時は、次のとおりです。
 くわしい手引きは [docs/getting-started.md](./docs/getting-started.md) にあります。
 
 Node 22 以上と pnpm 11 が必要です。
