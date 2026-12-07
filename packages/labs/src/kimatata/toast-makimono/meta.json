@@ -1,0 +1,7 @@
+{
+  "author": "kimatata",
+  "kind": "toast",
+  "aim": "片側の軸から紙を右へ引き出し、緑唐草風の紙面に文を見せて巻き戻す",
+  "replaces": "p.toast",
+  "mode": "wrap"
+}
