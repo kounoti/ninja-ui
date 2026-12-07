@@ -188,6 +188,7 @@ pnpm format
 | 文書                                                  | 中身                              |
 | ----------------------------------------------------- | --------------------------------- |
 | [playground.md](./playground.md)                      | 確認環境の使い方(動画つき)        |
+| [pitfalls.md](./pitfalls.md)                          | 部品を書く時の落とし穴            |
 | [concept.md](./concept.md)                            | 何のために作るのか                |
 | [workflow.md](./workflow.md)                          | 発散から採用までの進め方          |
 | [architecture.md](./architecture.md)                  | 構成と、載せ替えの仕組み          |

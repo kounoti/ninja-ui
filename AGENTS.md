@@ -43,6 +43,8 @@ pnpm format         # 書式をそろえる
 
 ## 部品を書く時の注意
 
+- 書く前に [docs/pitfalls.md](./docs/pitfalls.md) を読む。型も検査も通るのに画面でだけ壊れる所を、
+  実際に踏んだ順にまとめてある。新しく踏んだら、そこに足す。
 - タグの名前は自分で登録しない(labs はフォルダから `labs-<ユーザー名>-<フォルダ>`、
   core は `ninja-<種類>`)。
 - `prefers-reduced-motion` で動きを止めても、使えること。core では必須、labs では任意。
