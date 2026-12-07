@@ -71,11 +71,13 @@ pnpm promote kounoti/button-shizumu
 | `main`    | 区切りの良い所まで進んだ、安定した版 | 持ち主(@kounoti)が `develop` から |
 
 - 作業のブランチは `develop` から切り、`develop` に取り込む。
-- `main` には、誰も直接 push しない。`main` に向けたプルリクエストも出さない。
+- `develop` にも `main` にも、直接は push できない。プルリクエストと CI を通った物だけが入る。
+- `main` に向けたプルリクエストは、持ち主だけが出す。
 - `develop` がある程度たまり、`pnpm check` が通って確認環境が動く時に、持ち主が `main` に入れる。
   いつ入れるかは、持ち主が決める。
-- `main` に入れる時は、まとめずにそのまま入れる(履歴を `develop` と同じに保つ)。
-- この決まりは、いまは約束で守る(GitHub の側で `main` を閉じてはいない)。
+- `main` に入れる時は、`develop` から `main` へのプルリクエストを、まとめずにそのまま入れる。
+- 直接の push、強制 push、ブランチの削除は、GitHub の設定で止めている
+  ([0005](./decisions/0005-protect-branches.md))。
 
 名前の付け方と手順は [CONTRIBUTING.md](../CONTRIBUTING.md)。
 
