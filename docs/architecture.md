@@ -19,7 +19,7 @@ ninja-ui/
 │  ├─ playground/           確認環境(ビフォー/アフター、触り比べ)
 │  └─ site/                 デモサイト(これから)
 ├─ fixtures/before-site/    ビフォーに使う、架空の観光サイト
-├─ tools/                   new-lab、promote、check-deps
+├─ tools/                   new-lab、promote、check-deps、check-labs
 └─ docs/
 ```
 

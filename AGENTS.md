@@ -1,6 +1,6 @@
 # AGENTS.md
 
-AI のコーディング支援(Claude Code、Codex など)が、このリポジトリで作業する時の決まりです。
+AI のコーディング支援(Claude Code、Codex、GitHub Copilot など)が、このリポジトリで作業する時の決まりです。
 人が読む入口は [README.md](./README.md) と [CONTRIBUTING.md](./CONTRIBUTING.md)。
 
 ## これは何か
@@ -10,15 +10,18 @@ Ninja UI は、触って楽しい、からくりの UI 部品集です。いま�
 
 ## 守ること
 
-- **公開する予定のリポジトリです。** 他人の絵・音・文章・フォント、実在のサイトの中身、
+- **公開しているリポジトリです。** 他人の絵・音・文章・フォント、実在のサイトの中身、
   秘密の情報(トークン、社内の URL、業務の資料)を入れない。
 - **コミットと push は、人に言われた時だけ。** コミットの作者は GitHub の非公開用アドレスにする。
-- **ブランチ:** 作業は `develop` から切り、`develop` に向ける。`main` には push しない、
-  `main` に向けたプルリクエストも作らない(`main` に入れるのは持ち主だけ)。
+- **ブランチ:** 作業は `develop` から切り、`develop` に向ける。`develop` にも `main` にも直接は push できない。
+  `main` に向けたプルリクエストは作らない(`main` に入れるのは持ち主だけ)。
+- **プルリクエスト:** 本文は [.github/pull_request_template.md](./.github/pull_request_template.md) の
+  見出しをそのまま使い、消さずに埋める。「確かめたこと」のチェックは、実際に確かめた物だけに付ける。
 - **依存の向き:** apps → labs → core。core は labs を読まない(`pnpm check:deps` が確かめる)。
 - **一覧や登録のファイルを手で書かない。** 試作は `import.meta.glob` がフォルダから拾う。
 - **labs では、頼んだ人のフォルダ(`packages/labs/src/<ユーザー名>/`)の中だけを触る。**
-  他の人のフォルダは、頼まれない限り読むだけにする。
+  他の人のフォルダは、頼まれない限り読むだけにする(触ると `pnpm check:labs` が止める)。
+  `meta.json` の `aim` と `NOTES.md` を、雛形のまま残さない。
 - **動きの候補を出すのは AI、残す 1 つを選ぶのは人。** 「これが一番良い」と決めて 1 案だけ
   出さず、違う方向の案を複数出して、人が触り比べられるようにする。
 
@@ -37,7 +40,7 @@ Ninja UI は、触って楽しい、からくりの UI 部品集です。いま�
 pnpm dev            # 確認環境
 pnpm new:lab <種類> [案の名前] [--user <ユーザー名>]
 pnpm promote <ユーザー名>/<案のフォルダ> [--dry-run]
-pnpm check          # lint + 型 + 検査 + 依存の向き
+pnpm check          # lint + 型 + 検査 + 依存の向き + 試作の決まり
 pnpm format         # 書式をそろえる
 ```
 

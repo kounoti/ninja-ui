@@ -20,6 +20,12 @@ git config user.email "<数字>+<GitHub のユーザー名>@users.noreply.github
 
 `user.name` を GitHub のユーザー名にしておくと、`pnpm new:lab` が自分のフォルダを自動で選びます。
 
+`pnpm install` の時に、コミットの前の確認が入ります。コミットに入るファイルの書式を自動で直し、
+直せない所が残った時だけコミットを止めます。急ぐ時は `git commit --no-verify` で飛ばせます
+(同じ事を CI が確かめます)。
+
+エディタが VS Code なら、開いた時に勧められる拡張(Biome)を入れると、保存のたびに書式がそろいます。
+
 ## 試作する(labs)
 
 ```bash
@@ -91,7 +97,10 @@ git switch -c labs/<ユーザー名>/<種類>-<案>
 
 - 試作は小さく、こまめに取り込みます。自分のフォルダの中だけなら、他の人とぶつかりません。
 - `packages/core`、`apps`、`tools`、根元の設定を変える時は、プルリクエストで一声かけます。
-- 取り込む前に `pnpm check` を通します。
+- 取り込む前に `pnpm check` を通します。試作の決まり(`meta.json` の `kind` と `aim`、
+  自分のフォルダの中だけを触る)も、ここで機械が確かめます。
+- AI にプルリクエストを作らせる時も、ひな形の見出しを消さずに埋めさせます
+  (AI 向けの決まりは [AGENTS.md](./AGENTS.md) と [.github/copilot-instructions.md](./.github/copilot-instructions.md))。
 - `main` に向けたプルリクエストや push はしません。`develop` がある程度たまったら、
   持ち主が `main` にまとめて入れます。`main` を直したい時は、`develop` を直します。
 
