@@ -1,0 +1,6 @@
+{
+  "author": "kimatata",
+  "kind": "button",
+  "aim": "角材の厚みと流れる木目、押した時に沈む影で、削り出しの木ブロックらしさを出す",
+  "replaces": "button.send"
+}
