@@ -52,6 +52,46 @@ body {
   overflow-wrap: anywhere;
 }
 
+/* 見た目違いを持つ案は、横いっぱいに広げて、その中に見た目を並べる */
+.card.has-variants {
+  grid-column: 1 / -1;
+  grid-template-rows: auto auto;
+}
+
+.variant-count {
+  display: inline-block;
+  padding: 0 0.6em;
+  border: 1px solid #d9d4c7;
+  border-radius: 999px;
+  color: #5d696f;
+  font-size: 0.75rem;
+  font-weight: 400;
+  vertical-align: 0.1em;
+}
+
+.variants {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 12px;
+}
+
+.variant {
+  display: grid;
+  grid-template-rows: 1fr auto auto;
+  gap: 6px;
+  margin: 0;
+}
+
+.variant figcaption {
+  display: grid;
+  gap: 2px;
+  font-size: 0.8125rem;
+}
+
+.variant figcaption span {
+  color: #5d696f;
+}
+
 .empty {
   color: #5d696f;
 }

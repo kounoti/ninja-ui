@@ -2,5 +2,19 @@
   "author": "kounoti",
   "kind": "button",
   "aim": "押している間は面が沈み、離すと少し跳ねて戻る",
-  "replaces": "button.send"
+  "replaces": "button.send",
+  "variants": [
+    {
+      "name": "ai",
+      "aim": "藍の面。主な操作に使う"
+    },
+    {
+      "name": "shu",
+      "aim": "朱の面。強く目を引きたい操作に使う"
+    },
+    {
+      "name": "waku",
+      "aim": "紙の面に墨の枠。控えめな操作に使う"
+    }
+  ]
 }

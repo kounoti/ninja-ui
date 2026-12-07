@@ -107,6 +107,17 @@ export { ${className} };
 const notesPath = join(labDir, "NOTES.md");
 const notes = existsSync(notesPath) ? readFileSync(notesPath, "utf8").trim() : "";
 
+// 見た目違い(variant)を持つ案は、使い方の表をあらかじめ書いておく
+const variantList = (Array.isArray(meta.variants) ? meta.variants : [])
+  .map((v) => (typeof v === "string" ? { name: v } : v))
+  .filter((v) => typeof v?.name === "string");
+const variantTable =
+  variantList.length >= 2
+    ? `\n### 見た目(\`variant\` 属性)\n\n| 値 | 見た目 |\n| --- | --- |\n${variantList
+        .map((v, i) => `| \`${v.name}\`${i === 0 ? "(既定)" : ""} | ${v.aim ?? ""} |`)
+        .join("\n")}\n`
+    : "";
+
 writes.push([
   join(outDir, "README.md"),
   `# ${label}(\`${tag}\`)
@@ -121,7 +132,7 @@ ${meta.aim ? `> ${meta.aim}\n` : ""}
 \`\`\`
 
 (属性、出すイベント、差し替えられる色や形を書く)
-
+${variantTable}
 ## 由来
 
 (伊賀・忍者とのつながり。1〜3 行で)

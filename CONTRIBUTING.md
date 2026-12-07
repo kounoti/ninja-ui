@@ -53,6 +53,7 @@ pnpm dev
 作り方は自由です。Lit でも、素の JavaScript でも、CSS が中心でも構いません。
 検査も、共通の色や動きの利用も、labs では求めません。
 同じ種類を複数の人が作って構いません。むしろ歓迎です(触り比べるために並べます)。
+処理は同じで見た目だけが違う物は、別の案に分けず、1 つの部品の見た目違い(`variant` 属性)にまとめます。
 
 くわしくは [packages/labs/README.md](./packages/labs/README.md)。
 載せ替えた時にだけ壊れる所は、[docs/pitfalls.md](./docs/pitfalls.md) にまとめてあります。

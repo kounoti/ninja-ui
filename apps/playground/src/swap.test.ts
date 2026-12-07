@@ -124,3 +124,35 @@ describe("applySwap: 共通", () => {
     expect(outer?.textContent).toBe("内");
   });
 });
+
+describe("applySwap: 見た目(variant)", () => {
+  it("指定された見た目を、載せ替えた要素の variant 属性に付ける", () => {
+    document.body.innerHTML = `<button class="send">x</button>`;
+    applySwap(document, {
+      selector: ".send",
+      tag: "labs-x-button",
+      mode: "replace",
+      variant: "carved",
+    });
+    expect(document.querySelector("labs-x-button")?.getAttribute("variant")).toBe("carved");
+  });
+
+  it("包む時は、外側の要素に付ける。元の要素は触らない", () => {
+    document.body.innerHTML = `<p class="toast" variant="old">x</p>`;
+    applySwap(document, { selector: ".toast", tag: "labs-x-toast", mode: "wrap", variant: "b" });
+    expect(document.querySelector("labs-x-toast")?.getAttribute("variant")).toBe("b");
+    expect(document.querySelector(".toast")?.getAttribute("variant")).toBe("old");
+  });
+
+  it("元の要素に variant があっても、選んだ見た目が勝つ", () => {
+    document.body.innerHTML = `<button class="send" variant="old">x</button>`;
+    applySwap(document, { selector: ".send", tag: "labs-x-button", mode: "replace", variant: "b" });
+    expect(document.querySelector("labs-x-button")?.getAttribute("variant")).toBe("b");
+  });
+
+  it("見た目の指定が無ければ、variant 属性を足さない", () => {
+    document.body.innerHTML = `<button class="send">x</button>`;
+    applySwap(document, { selector: ".send", tag: "labs-x-button", mode: "replace" });
+    expect(document.querySelector("labs-x-button")?.hasAttribute("variant")).toBe(false);
+  });
+});

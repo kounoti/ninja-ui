@@ -2,5 +2,15 @@
   "author": "kounoti",
   "kind": "progress",
   "aim": "導火線を、火花がじりじりと進む",
-  "replaces": "progress.crowd-bar"
+  "replaces": "progress.crowd-bar",
+  "variants": [
+    {
+      "name": "nawa",
+      "aim": "縄の導火線。進んだ所が焦げる"
+    },
+    {
+      "name": "kusari",
+      "aim": "鎖。進んだ所が、熱で赤くなる"
+    }
+  ]
 }

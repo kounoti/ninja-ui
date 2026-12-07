@@ -6,6 +6,9 @@ import { animateSafe, DURATION } from "@ninja-ui/core/shared/motion";
  * 押している間は面が台座に沈み、離すと少し跳ねて戻る。
  * こちらは Lit を使わず、素のカスタム要素で書いている。
  * labs の作り方は自由、という見本を兼ねる。
+ *
+ * 見た目違い(variant 属性): ai(既定。藍)、shu(朱)、waku(紙の面に墨の枠)。
+ * 処理は同じで、色と枠だけが違う。見た目違いの書き方の見本を兼ねる。
  */
 
 const template = document.createElement("template");
@@ -20,6 +23,11 @@ template.innerHTML = `
     --depth: 5px;
   }
   :host([hidden]) { display: none; }
+
+  /* 見た目違い。色の変数を差し替えるだけで、処理には触らない */
+  :host([variant="shu"]) { --bg: var(--ninja-vermilion, #c8452c); }
+  :host([variant="waku"]) { --bg: var(--ninja-paper, #f3ecdf); --fg: var(--ninja-ink, #17161c); }
+  :host([variant="waku"]) .face { box-shadow: inset 0 0 0 2px var(--edge); }
 
   /* 台座。面が沈む分だけ、下に厚みを持たせる */
   button {

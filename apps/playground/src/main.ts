@@ -1,11 +1,13 @@
 import { kinds as catalog, kindInfo, kindLabel } from "@ninja-ui/labs/kinds";
 import { labs, labsByKind } from "@ninja-ui/labs/registry";
 import {
+  joinPick,
   parseState,
   picksToParams,
   resolvePicks,
   type State,
   serializeState,
+  splitPick,
   type View,
   type Width,
 } from "./state";
@@ -38,8 +40,14 @@ for (const [kind, list] of byKind) {
   if (keys.length > 0) swappable[kind] = keys;
 }
 
+/** 案 → 見た目違い(variant)の名前。先頭が既定 */
+const variantNames: Record<string, string[]> = {};
+for (const lab of labs) {
+  if (lab.variants.length > 0) variantNames[lab.key] = lab.variants.map((v) => v.name);
+}
+
 const state: State = parseState(location.search);
-state.picks = resolvePicks(state.picks, swappable);
+state.picks = resolvePicks(state.picks, swappable, variantNames);
 if (!state.kind || !kinds.includes(state.kind)) {
   // 最初に開く種類は、案がある物を優先する
   state.kind = kinds.find((kind) => byKind.has(kind)) ?? kinds[0] ?? null;
@@ -180,8 +188,20 @@ function shortName(key: string): string {
   return key.split("/")[1] ?? key;
 }
 
+/** 選択の短い名前。見た目違いを選んでいる時は、後ろに添える: `button-wood(carved)` */
+function pickName(pick: string): string {
+  const { key, variant } = splitPick(pick);
+  return variant ? `${shortName(key)}(${variant})` : shortName(key);
+}
+
+/** その種類で、いま選んでいる案の名前(見た目違いは含めない) */
+function pickedKey(kind: string): string | null {
+  const pick = state.picks[kind];
+  return pick ? splitPick(pick).key : null;
+}
+
 function hitFor(kind: string): Applied | undefined {
-  return applied.find((a) => a.key === state.picks[kind]);
+  return applied.find((a) => a.key === pickedKey(kind));
 }
 
 function openPicker(kind?: string): void {
@@ -196,9 +216,29 @@ function openPicker(kind?: string): void {
 }
 
 /** 案を替える。ダイアログは開いたままにして、後ろのページと要約だけを更新する */
-function setPick(kind: string, key: string | null): void {
-  state.picks[kind] = key;
+function setPick(kind: string, pick: string | null): void {
+  state.picks[kind] = pick;
   afterChange();
+  syncOptions();
+}
+
+/** 右側の丸印を、いまの選択に合わせる(作り直さないのは、焦点を動かさないため) */
+function syncOptions(): void {
+  const pick = pickerKind ? (state.picks[pickerKind] ?? "") : "";
+  const { key, variant } = splitPick(pick);
+  for (const radio of picker?.querySelectorAll<HTMLInputElement>(".options input") ?? []) {
+    const own = radio.dataset.key ?? "";
+    if (radio.dataset.variant === undefined) {
+      radio.checked = own === key;
+    } else {
+      // 見た目の丸印。案が選ばれていない間は、既定の見た目に印を付けておく
+      const current = own === key ? (variant ?? variantNames[own]?.[0]) : variantNames[own]?.[0];
+      radio.checked = radio.dataset.variant === current;
+    }
+  }
+  for (const group of picker?.querySelectorAll<HTMLElement>(".variant-options") ?? []) {
+    group.classList.toggle("idle", group.dataset.key !== key);
+  }
 }
 
 function setAll(on: boolean): void {
@@ -263,7 +303,7 @@ function renderPanel(): void {
     });
     item.dataset.kind = kind;
     item.dataset.search =
-      `${kindLabel(kind)} ${kind} ${(swappable[kind] ?? []).join(" ")}`.toLowerCase();
+      `${kindLabel(kind)} ${kind} ${(swappable[kind] ?? []).map((key) => `${key} ${(variantNames[key] ?? []).join(" ")}`).join(" ")}`.toLowerCase();
     item.append(el("span", "kind-name", kindLabel(kind)), el("span", "kind-pick"));
     const about = kindInfo(kind)?.about;
     if (about) {
@@ -381,7 +421,7 @@ function renderDetail(): void {
     radio.type = "radio";
     radio.name = "pick";
     radio.value = value;
-    radio.checked = (state.picks[kind] ?? "") === value;
+    radio.dataset.key = value;
     radio.addEventListener("change", () => setPick(kind, value || null));
     const text = el("span", "option-text");
     text.append(el("strong", "option-name", name), el("span", "option-sub", sub));
@@ -391,7 +431,38 @@ function renderDetail(): void {
   option("", "元のまま", "載せ替えずに、元のページの部品を見せる");
   for (const lab of byKind.get(kind) ?? []) {
     if (!lab.meta.replaces) continue;
-    option(lab.key, shortName(lab.key), `${lab.user}${lab.meta.aim ? ` ・ ${lab.meta.aim}` : ""}`);
+    const looks = lab.variants.length > 0 ? ` ・ 見た目 ${lab.variants.length} つ` : "";
+    option(
+      lab.key,
+      shortName(lab.key),
+      `${lab.user}${lab.meta.aim ? ` ・ ${lab.meta.aim}` : ""}${looks}`,
+    );
+    if (lab.variants.length === 0) continue;
+
+    // 見た目違いは、案の下に 1 段下げて並べる。選ぶと、その案ごと選ばれる
+    const group = el("fieldset", "variant-options");
+    group.dataset.key = lab.key;
+    group.append(el("legend", "", "見た目"));
+    lab.variants.forEach((variant, index) => {
+      const row = el("label", "variant-option");
+      const radio = el("input", "");
+      radio.type = "radio";
+      radio.name = `variant:${lab.key}`;
+      radio.dataset.key = lab.key;
+      radio.dataset.variant = variant.name;
+      // 先頭は既定の見た目なので、URL には書かない
+      radio.addEventListener("change", () =>
+        setPick(kind, joinPick(lab.key, index === 0 ? null : variant.name)),
+      );
+      const text = el("span", "option-text");
+      text.append(
+        el("strong", "option-name", index === 0 ? `${variant.name}(既定)` : variant.name),
+      );
+      if (variant.aim) text.append(el("span", "option-sub", variant.aim));
+      row.append(radio, text);
+      group.append(row);
+    });
+    options.append(group);
   }
 
   const compare = button("この種類の案を触り比べる", "picker-button", () => {
@@ -402,6 +473,7 @@ function renderDetail(): void {
   });
 
   detail.replaceChildren(title, about, note, options, compare);
+  syncOptions();
   updateDetailNote();
 }
 
@@ -425,7 +497,7 @@ function updateKindList(): void {
     const count = swappable[kind]?.length ?? 0;
     const pick = item.querySelector(".kind-pick");
     if (pick)
-      pick.textContent = `${key ? shortName(key) : "元のまま"}${count > 1 ? ` ・ ${count} 案` : ""}`;
+      pick.textContent = `${key ? pickName(key) : "元のまま"}${count > 1 ? ` ・ ${count} 案` : ""}`;
     item.classList.toggle("off", !key);
     item.classList.toggle("warn", hitFor(kind)?.count === 0);
     item.setAttribute("aria-current", String(kind === pickerKind));
@@ -448,7 +520,7 @@ function renderSummary(): void {
 
   chips.replaceChildren();
   for (const a of missed.slice(0, CHIP_MAX)) {
-    const kind = swapKinds.find((k) => state.picks[k] === a.key);
+    const kind = swapKinds.find((k) => pickedKey(k) === a.key);
     const chip = button(`${shortName(a.key)}: 0 か所`, "chip warn", () => openPicker(kind));
     chip.title = `${a.selector} に当たる要素がありません。押すと、案の選択を開きます`;
     chips.append(chip);

@@ -2,5 +2,19 @@
   "author": "kounoti",
   "kind": "badge",
   "aim": "朱の判子が、ぽんと押される",
-  "replaces": "span.tag"
+  "replaces": "span.tag",
+  "variants": [
+    {
+      "name": "kaku",
+      "aim": "角印。朱の枠に朱の文字"
+    },
+    {
+      "name": "maru",
+      "aim": "丸印。小判の形で、少し逆へ傾く"
+    },
+    {
+      "name": "nuri",
+      "aim": "朱で塗りつぶし、文字を白く抜く"
+    }
+  ]
 }

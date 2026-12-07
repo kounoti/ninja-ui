@@ -35,3 +35,30 @@ export function tagNameFor(id: LabId): string {
 export function kindFromDir(dir: string): string {
   return dir.split("-")[0] ?? dir;
 }
+
+/** 見た目違い(variant)1 つ。同じ部品の、処理は同じで見た目だけが違う物。 */
+export interface LabVariant {
+  /** `variant` 属性の値。小文字の英数字とハイフン */
+  name: string;
+  /** ねらいを 1 行で */
+  aim?: string;
+}
+
+/**
+ * meta.json の variants を、使える形に揃える。
+ * 名前だけ(文字列)でも、`{ name, aim }` でも書ける。先頭が既定の見た目。
+ * 属性の値にできない名前と、重なった名前は読み飛ばす。
+ * 2 つに満たない時は、見た目違いが無い物として扱う(比べる相手がいないため)。
+ */
+export function normalizeVariants(raw: unknown): LabVariant[] {
+  if (!Array.isArray(raw)) return [];
+  const list: LabVariant[] = [];
+  for (const item of raw) {
+    const name = typeof item === "string" ? item : (item as { name?: unknown } | null)?.name;
+    if (typeof name !== "string" || !SEGMENT.test(name)) continue;
+    if (list.some((v) => v.name === name)) continue;
+    const aim = typeof item === "string" ? undefined : (item as { aim?: unknown }).aim;
+    list.push(typeof aim === "string" && aim ? { name, aim } : { name });
+  }
+  return list.length >= 2 ? list : [];
+}

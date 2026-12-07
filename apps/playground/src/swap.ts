@@ -16,6 +16,8 @@ export interface SwapRule {
    * wrap    = 元の要素を残し、外側を包む(本物のリンクを残したい時など)
    */
   mode: "replace" | "wrap";
+  /** 見た目違い。載せ替えた要素の `variant` 属性に付ける。無ければ付けない(既定の見た目) */
+  variant?: string | null;
 }
 
 /** 載せ替えた要素に付ける印。確認環境が「どこを替えたか」を示すのに使う */
@@ -42,6 +44,8 @@ export function applySwap(root: ParentNode, rule: SwapRule): number {
       next.append(...Array.from(el.childNodes));
       el.replaceWith(next);
     }
+    // 元の要素から引き継いだ値より、選んだ見た目を優先する
+    if (rule.variant) next.setAttribute("variant", rule.variant);
     count += 1;
   }
   return count;

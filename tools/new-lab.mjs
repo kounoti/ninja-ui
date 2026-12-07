@@ -1,9 +1,12 @@
 // 試作のひな形を作る。
 //
-//   pnpm new:lab <種類> [案の名前] [--user <GitHub のユーザー名>]
+//   pnpm new:lab <種類> [案の名前] [--user <GitHub のユーザー名>] [--variants <名前,名前,…>]
 //
 //   例) pnpm new:lab button kemuri
 //       → packages/labs/src/<自分>/button-kemuri/ ができ、確認環境に自動で並ぶ
+//
+//       pnpm new:lab button wood --variants block,carved,endgrain
+//       → 見た目違い(variant 属性)を 3 つ持つ 1 つの部品として作る。先頭が既定
 
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { join, relative } from "node:path";
@@ -18,7 +21,7 @@ import {
   SEGMENT,
 } from "./lib.mjs";
 
-const { positional, options } = parseArgs(process.argv.slice(2), { values: ["user"] });
+const { positional, options } = parseArgs(process.argv.slice(2), { values: ["user", "variants"] });
 const [kind, slug] = positional;
 
 if (!kind) {
@@ -26,7 +29,7 @@ if (!kind) {
     .map((k) => `    ${k.kind.padEnd(10)} ${k.label}`)
     .join("\n");
   fail(
-    `使い方: pnpm new:lab <種類> [案の名前] [--user <GitHub のユーザー名>]\n\n  種類の目録:\n${list}`,
+    `使い方: pnpm new:lab <種類> [案の名前] [--user <GitHub のユーザー名>] [--variants <名前,名前,…>]\n\n  種類の目録:\n${list}`,
   );
 }
 
@@ -43,6 +46,17 @@ for (const [label, value] of [
   if (value !== undefined && !SEGMENT.test(value)) {
     fail(`${label}「${value}」は使えません。小文字の英数字とハイフンで書いてください`);
   }
+}
+
+// 見た目違い。処理は同じで、見た目だけが違う物を 1 つの部品にまとめる
+const variants = options.variants ? options.variants.split(",").map((v) => v.trim()) : [];
+for (const name of variants) {
+  if (!SEGMENT.test(name)) {
+    fail(`見た目の名前「${name}」は使えません。小文字の英数字とハイフンで書いてください`);
+  }
+}
+if (variants.length === 1 || new Set(variants).size !== variants.length) {
+  fail("--variants には、重ならない名前を 2 つ以上、カンマで区切って書いてください");
 }
 
 const info = readKinds().find((k) => k.kind === kind);
@@ -64,7 +78,20 @@ const meta = {
   aim: "(ねらいを 1 行で)",
   ...(info?.replaces ? { replaces: info.replaces } : {}),
   ...(info?.mode ? { mode: info.mode } : {}),
+  ...(variants.length > 0
+    ? { variants: variants.map((name) => ({ name, aim: "(この見た目のねらいを 1 行で)" })) }
+    : {}),
 };
+
+// 既定(先頭)以外の見た目の、CSS の置き場
+const variantCss = variants
+  .slice(1)
+  .map((name) => `  :host([variant="${name}"]) .body {\n    /* ${name} の見た目 */\n  }\n`)
+  .join("");
+const variantNote =
+  variants.length > 0
+    ? ` *\n * 見た目違い(variant 属性): ${variants.join("、")}。先頭が既定です。\n * 処理は同じで、見た目だけが違う物をここにまとめます。処理も違う時は、別の案にしてください。\n`
+    : "";
 
 const indexTs = `/**
  * ${info?.label ?? kind}の試作「${dirName}」。
@@ -72,7 +99,7 @@ const indexTs = `/**
  * 作り方は自由です。この中身は書き換えて構いません。
  * 約束は 1 つだけ: カスタム要素のクラスを export default すること。
  * タグの名前はフォルダから自動で決まります(labs-${user}-${dirName})。
- */
+${variantNote} */
 
 const template = document.createElement("template");
 template.innerHTML = \`
@@ -89,7 +116,7 @@ template.innerHTML = \`
   .body:active {
     scale: 0.96;
   }
-  @media (prefers-reduced-motion: reduce) {
+${variantCss}  @media (prefers-reduced-motion: reduce) {
     .body {
       transition: none;
     }

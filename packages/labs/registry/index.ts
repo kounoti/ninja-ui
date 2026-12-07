@@ -1,4 +1,13 @@
-import { kindFromDir, labKey, parseLabPath, tagNameFor } from "./naming";
+import {
+  kindFromDir,
+  type LabVariant,
+  labKey,
+  normalizeVariants,
+  parseLabPath,
+  tagNameFor,
+} from "./naming";
+
+export type { LabVariant };
 
 /**
  * 試作の一覧を、フォルダから自動で組む。
@@ -25,6 +34,12 @@ export interface LabMeta {
   mode?: "replace" | "wrap";
   /** 触り比べの画面で中に入れる HTML。無ければ種類ごとの既定を使う */
   sample?: string;
+  /**
+   * 見た目違い。処理は同じで、見た目だけが違う物を 1 つの部品にまとめる時に書く。
+   * 部品は `variant` 属性でこれを切り替える。先頭が既定(属性が無い時の見た目)。
+   * 名前だけでも、`{ "name": "carved", "aim": "…" }` でも書ける。
+   */
+  variants?: (string | LabVariant)[];
 }
 
 export interface Lab {
@@ -36,6 +51,8 @@ export interface Lab {
   tag: string;
   kind: string;
   meta: LabMeta;
+  /** 見た目違い。無ければ空 */
+  variants: LabVariant[];
   load: () => Promise<CustomElementConstructor>;
 }
 
@@ -67,6 +84,7 @@ export const labs: Lab[] = Object.entries(modules)
         tag: tagNameFor(id),
         kind: meta.kind ?? kindFromDir(id.dir),
         meta,
+        variants: normalizeVariants(meta.variants),
         load: async () => {
           const mod = await loader();
           if (typeof mod.default !== "function") {

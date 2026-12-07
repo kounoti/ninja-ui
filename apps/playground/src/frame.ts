@@ -1,6 +1,7 @@
 import { defineLab, findLab, type Lab, labsByKind } from "@ninja-ui/labs/registry";
 import compareCss from "./compare.css?inline";
 import { sampleFor } from "./samples";
+import { splitPick } from "./state";
 import { applySwap } from "./swap";
 
 /**
@@ -64,7 +65,7 @@ async function renderSite(picks: string[]): Promise<void> {
 
   const applied: { key: string; selector: string; count: number }[] = [];
   for (const pick of picks) {
-    const key = pick.slice(pick.indexOf(":") + 1);
+    const { key, variant } = splitPick(pick.slice(pick.indexOf(":") + 1));
     const lab = findLab(key);
     if (!lab?.meta.replaces) continue;
     await defineLab(lab);
@@ -72,6 +73,8 @@ async function renderSite(picks: string[]): Promise<void> {
       selector: lab.meta.replaces,
       tag: lab.tag,
       mode: lab.meta.mode ?? "replace",
+      // 目録に無い見た目は付けない(古い URL でも、既定の見た目で出る)
+      variant: lab.variants.some((v) => v.name === variant) ? variant : null,
     });
     applied.push({ key: lab.key, selector: lab.meta.replaces, count });
   }
@@ -127,18 +130,56 @@ async function renderCompare(kind: string | null): Promise<void> {
     aim.textContent = lab.meta.aim ?? "(ねらいは未記入)";
     head.append(name, aim);
 
-    const stage = document.createElement("div");
-    stage.className = "stage";
-    const el = document.createElement(lab.tag);
-    // 見本の中身は、案を作った本人が meta.json に書いた HTML。手元の確認環境だけで使う
-    el.innerHTML = sampleFor(lab);
-    stage.append(el);
+    if (lab.variants.length === 0) {
+      card.append(head, stageFor(lab, null), tagLine(lab, null));
+      list.append(card);
+      continue;
+    }
 
-    const tag = document.createElement("code");
-    tag.textContent = `<${lab.tag}>`;
+    // 見た目違いは、別の案としてではなく、同じ部品の 1 枚の中に並べる。
+    // 切り替え式にしないのは、同時に見えないと比べられないため
+    card.classList.add("has-variants");
+    const count = document.createElement("span");
+    count.className = "variant-count";
+    count.textContent = `見た目 ${lab.variants.length} つ`;
+    name.append(" ", count);
 
-    card.append(head, stage, tag);
+    const row = document.createElement("div");
+    row.className = "variants";
+    lab.variants.forEach((variant, index) => {
+      const item = document.createElement("figure");
+      item.className = "variant";
+      const caption = document.createElement("figcaption");
+      const label = document.createElement("strong");
+      label.textContent = index === 0 ? `${variant.name}(既定)` : variant.name;
+      caption.append(label);
+      if (variant.aim) {
+        const note = document.createElement("span");
+        note.textContent = variant.aim;
+        caption.append(note);
+      }
+      item.append(stageFor(lab, variant.name), caption, tagLine(lab, variant.name));
+      row.append(item);
+    });
+    card.append(head, row);
     list.append(card);
   }
   document.body.append(list);
+}
+
+function stageFor(lab: Lab, variant: string | null): HTMLElement {
+  const stage = document.createElement("div");
+  stage.className = "stage";
+  const el = document.createElement(lab.tag);
+  if (variant) el.setAttribute("variant", variant);
+  // 見本の中身は、案を作った本人が meta.json に書いた HTML。手元の確認環境だけで使う
+  el.innerHTML = sampleFor(lab);
+  stage.append(el);
+  return stage;
+}
+
+function tagLine(lab: Lab, variant: string | null): HTMLElement {
+  const tag = document.createElement("code");
+  tag.textContent = variant ? `<${lab.tag} variant="${variant}">` : `<${lab.tag}>`;
+  return tag;
 }

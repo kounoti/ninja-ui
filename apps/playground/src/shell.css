@@ -424,6 +424,47 @@ body {
   overflow-wrap: anywhere;
 }
 
+/* 見た目違い(variant)。案の下に 1 段下げて並べる */
+.variant-options {
+  display: grid;
+  gap: 2px;
+  margin: 0 0 4px 1.9rem;
+  padding: 6px 10px 8px;
+  border: 0;
+  border-inline-start: 2px solid var(--line);
+  min-inline-size: 0;
+}
+
+.variant-options legend {
+  padding: 0;
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
+/* 選ばれていない案の見た目は、控えめに見せる(押せば、その案ごと選ばれる) */
+.variant-options.idle {
+  opacity: 0.6;
+}
+
+.variant-option {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 8px;
+  align-items: start;
+  padding: 4px 6px;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.variant-option:has(input:checked) {
+  background: var(--ink);
+}
+
+.variant-option input {
+  margin: 4px 0 0;
+  accent-color: var(--paper);
+}
+
 .option-sub {
   color: var(--muted);
   font-size: 12px;

@@ -4,6 +4,8 @@
  * 縄の導火線を、火花がじりじりと進む。進んだ所は、焦げて黒くなる。
  * 画面に入った時に、0 から今の値まで燃え進む。
  *
+ * 見た目違い(variant 属性): nawa(既定。縄)、kusari(鎖。進んだ所が熱で赤くなる)。
+ *
  * 値は `value` と `max`(無ければ 100)から読む。`value` が無い時は、中身の「60%」のような数を読む。
  */
 
@@ -39,6 +41,14 @@ template.innerHTML = `
     inline-size: calc(var(--p) * 100%);
     background: repeating-linear-gradient(115deg, #4a4046 0 5px, var(--ink) 5px 8px);
     transition: inline-size 1100ms cubic-bezier(0.3, 0, 0.3, 1);
+  }
+
+  :host([variant="kusari"]) .rope {
+    background: repeating-linear-gradient(90deg, #9aa3ab 0 6px, #5b646c 6px 9px);
+  }
+  :host([variant="kusari"]) .burnt {
+    border: 2px solid var(--ink);
+    background: repeating-linear-gradient(90deg, #ffb24a 0 6px, #c8452c 6px 9px);
   }
 
   .spark {
