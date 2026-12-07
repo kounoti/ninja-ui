@@ -15,8 +15,13 @@ permissions:
 jobs:
   check:
     runs-on: ubuntu-latest
+    # 止まったまま回り続けないようにする(ふだんは 1 分かからない)
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          # プルリクエストで変えたファイルを調べるのに、1 つ前のコミットが要る
+          fetch-depth: 2
       - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
@@ -24,4 +29,8 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm check
+        env:
+          # 試作の持ち主の確認(tools/check-labs.mjs)に渡す。プルリクエストの時だけ値が入る
+          LABS_PR_AUTHOR: ${{ github.event.pull_request.user.login }}
+          LABS_PR_BRANCH: ${{ github.head_ref }}
       - run: pnpm build

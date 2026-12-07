@@ -1,0 +1,4 @@
+#!/bin/sh
+# コミットの前に、変えたファイルの書式と書き方を確かめる。中身は tools/pre-commit.mjs。
+# pnpm install の時に、tools/install-hooks.mjs がこのフォルダを git に教える。
+exec node tools/pre-commit.mjs

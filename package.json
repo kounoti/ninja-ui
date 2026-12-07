@@ -18,7 +18,9 @@
     "format": "biome check --write .",
     "test": "vitest run",
     "check:deps": "node tools/check-deps.mjs",
-    "check": "pnpm lint && pnpm typecheck && pnpm test && pnpm check:deps",
+    "check:labs": "node tools/check-labs.mjs",
+    "check": "pnpm lint && pnpm typecheck && pnpm test && pnpm check:deps && pnpm check:labs",
+    "prepare": "node tools/install-hooks.mjs",
     "new:lab": "node tools/new-lab.mjs",
     "promote": "node tools/promote.mjs"
   },
