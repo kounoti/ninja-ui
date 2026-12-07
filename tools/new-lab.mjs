@@ -63,6 +63,7 @@ const meta = {
   kind,
   aim: "(ねらいを 1 行で)",
   ...(info?.replaces ? { replaces: info.replaces } : {}),
+  ...(info?.mode ? { mode: info.mode } : {}),
 };
 
 const indexTs = `/**

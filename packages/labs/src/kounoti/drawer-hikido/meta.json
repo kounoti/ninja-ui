@@ -1,0 +1,7 @@
+{
+  "author": "kounoti",
+  "kind": "drawer",
+  "aim": "引き戸のように横から滑って出て、戸当たりで止まる",
+  "replaces": "aside.drawer",
+  "mode": "wrap"
+}

@@ -1,0 +1,7 @@
+{
+  "author": "kounoti",
+  "kind": "pagination",
+  "aim": "ページを替えると、手裏剣が弧を描いて飛び移る",
+  "replaces": "nav.pager",
+  "mode": "wrap"
+}

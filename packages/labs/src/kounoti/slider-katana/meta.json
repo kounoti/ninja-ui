@@ -1,0 +1,7 @@
+{
+  "author": "kounoti",
+  "kind": "slider",
+  "aim": "つまみを引くほど、鞘から刃が抜けて、光が走る",
+  "replaces": "input.people",
+  "mode": "wrap"
+}

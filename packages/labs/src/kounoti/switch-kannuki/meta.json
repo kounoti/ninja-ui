@@ -1,0 +1,6 @@
+{
+  "author": "kounoti",
+  "kind": "switch",
+  "aim": "入れると、閂が横にすべって、受け金具に掛かる",
+  "replaces": "label.switch"
+}

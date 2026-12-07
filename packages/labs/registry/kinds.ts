@@ -12,13 +12,20 @@ export interface KindInfo {
   kind: string;
   /** 画面に出す日本語の名前 */
   label: string;
+  /** どういう部品か。名前を知らない人にも伝わるよう、1〜2 文で書く */
+  about?: string;
+  /** ビフォーのページの、どこにあるか */
+  where?: string;
   /** ビフォーのページで、この種類に当たる部品のセレクタ。無ければ null */
   replaces: string | null;
+  /** 載せ替え方の既定。ページのスクリプトが元の要素を握っている種類は wrap */
+  mode?: "replace" | "wrap";
   /** 触り比べの画面で中に入れる HTML の既定 */
   sample: string;
 }
 
-export const kinds: KindInfo[] = catalog;
+// JSON からは mode がただの文字列として読まれるので、ここで型を決める
+export const kinds = catalog as KindInfo[];
 
 export function kindInfo(kind: string): KindInfo | undefined {
   return kinds.find((item) => item.kind === kind);

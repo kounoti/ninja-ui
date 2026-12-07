@@ -1,4 +1,4 @@
-import { kinds as catalog, kindLabel } from "@ninja-ui/labs/kinds";
+import { kinds as catalog, kindInfo, kindLabel } from "@ninja-ui/labs/kinds";
 import { labs, labsByKind } from "@ninja-ui/labs/registry";
 import {
   parseState,
@@ -127,6 +127,9 @@ function renderPicks(): void {
         },
       ),
     );
+    // 種類の名前だけでは何の部品か分からない人のために、説明を横に出す
+    const about = state.kind ? kindInfo(state.kind)?.about : undefined;
+    if (about) picksBar.append(el("p", "kind-about", about));
     return;
   }
 
@@ -135,23 +138,331 @@ function renderPicks(): void {
     return;
   }
 
+  renderPanel();
+  renderSummary();
+}
+
+interface Applied {
+  key: string;
+  selector: string;
+  count: number;
+}
+
+/** iframe の中から届いた「どの案を、何か所に当てたか」 */
+let applied: Applied[] = [];
+/** 案を選ぶダイアログ。開いている間に見ている種類は、URL には持たない */
+let picker: HTMLDialogElement | null = null;
+let pickerKind: string | null = null;
+
+const CHIP_MAX = 3;
+const swapKinds = Object.keys(swappable);
+
+function el<K extends keyof HTMLElementTagNameMap>(
+  tag: K,
+  className: string,
+  text?: string,
+): HTMLElementTagNameMap[K] {
+  const node = document.createElement(tag);
+  node.className = className;
+  if (text !== undefined) node.textContent = text;
+  return node;
+}
+
+function button(text: string, className: string, onClick: () => void): HTMLButtonElement {
+  const node = el("button", className, text);
+  node.type = "button";
+  node.addEventListener("click", onClick);
+  return node;
+}
+
+/** `kounoti/card-katamuki` → `card-katamuki`。持ち主は別の欄に出すので、短い名前で足りる */
+function shortName(key: string): string {
+  return key.split("/")[1] ?? key;
+}
+
+function hitFor(kind: string): Applied | undefined {
+  return applied.find((a) => a.key === state.picks[kind]);
+}
+
+function openPicker(kind?: string): void {
+  if (!picker) return;
+  pickerKind = kind ?? pickerKind ?? swapKinds[0] ?? null;
+  renderDetail();
+  updateKindList();
+  if (!picker.open) picker.showModal();
+  picker.querySelector<HTMLElement>('.kind[aria-current="true"]')?.scrollIntoView({
+    block: "nearest",
+  });
+}
+
+/** 案を替える。ダイアログは開いたままにして、後ろのページと要約だけを更新する */
+function setPick(kind: string, key: string | null): void {
+  state.picks[kind] = key;
+  afterChange();
+}
+
+function setAll(on: boolean): void {
   for (const [kind, keys] of Object.entries(swappable)) {
-    picksBar.append(
-      select(
-        kindLabel(kind),
-        [{ value: "", text: "元のまま" }, ...keys.map((key) => ({ value: key, text: key }))],
-        state.picks[kind] ?? "",
-        (value) => {
-          state.picks[kind] = value || null;
-          render();
-        },
-      ),
-    );
+    state.picks[kind] = on ? (state.picks[kind] ?? keys[0] ?? null) : null;
   }
-  const note = document.createElement("p");
-  note.className = "applied";
-  note.id = "applied";
-  picksBar.append(note);
+  afterChange();
+  renderDetail();
+}
+
+function afterChange(): void {
+  applied = [];
+  history.replaceState(null, "", serializeState(state));
+  renderStage();
+  renderSummary();
+}
+
+/**
+ * 案の選択。種類が増えても場所を取らないよう、画面の上には 1 行の要約だけを出す。
+ * 選ぶのはダイアログの中。左で種類を選び、右でその種類の案を選ぶ。
+ */
+function renderPanel(): void {
+  const toggle = button("部品の案を選ぶ", "picks-toggle", () => openPicker());
+  toggle.setAttribute("aria-haspopup", "dialog");
+
+  const summary = el("p", "summary");
+  summary.id = "summary";
+  summary.setAttribute("role", "status");
+
+  const chips = el("div", "chips");
+  chips.id = "chips";
+
+  const dialog = el("dialog", "picker");
+  dialog.setAttribute("aria-labelledby", "picker-title");
+  picker = dialog;
+
+  const title = el("h2", "picker-title", "部品の案を選ぶ");
+  title.id = "picker-title";
+  const close = button("閉じる", "picker-button", () => dialog.close());
+
+  const filter = el("input", "picker-filter");
+  filter.type = "search";
+  filter.placeholder = "種類や案の名前で絞り込む";
+  filter.setAttribute("aria-label", "種類や案の名前で絞り込む");
+
+  const head = el("header", "picker-head");
+  const tools = el("div", "picker-tools");
+  tools.append(
+    filter,
+    button("すべて載せる", "picker-button", () => setAll(true)),
+    button("すべて元のまま", "picker-button", () => setAll(false)),
+  );
+  head.append(title, close, tools);
+
+  const list = el("nav", "kind-list");
+  list.setAttribute("aria-label", "種類");
+  for (const kind of swapKinds) {
+    const item = button("", "kind", () => {
+      pickerKind = kind;
+      renderDetail();
+      updateKindList();
+    });
+    item.dataset.kind = kind;
+    item.dataset.search =
+      `${kindLabel(kind)} ${kind} ${(swappable[kind] ?? []).join(" ")}`.toLowerCase();
+    item.append(el("span", "kind-name", kindLabel(kind)), el("span", "kind-pick"));
+    const about = kindInfo(kind)?.about;
+    if (about) {
+      item.dataset.about = about;
+      item.setAttribute("aria-description", about);
+    }
+    list.append(item);
+  }
+
+  // 種類にカーソルを乗せるか、キーボードで移ると、「どういう部品か」が吹き出しで出る
+  const tip = el("div", "kind-tip");
+  tip.setAttribute("role", "tooltip");
+  tip.hidden = true;
+  let tipTimer: ReturnType<typeof setTimeout> | undefined;
+  const hideTip = (): void => {
+    clearTimeout(tipTimer);
+    tip.hidden = true;
+  };
+  const showTip = (item: HTMLElement, wait: number): void => {
+    clearTimeout(tipTimer);
+    const about = item.dataset.about;
+    if (!about) return;
+    tipTimer = setTimeout(() => {
+      tip.replaceChildren(
+        el("strong", "", item.querySelector(".kind-name")?.textContent ?? ""),
+        el("span", "", about),
+      );
+      tip.hidden = false;
+      const rect = item.getBoundingClientRect();
+      const frame = dialog.getBoundingClientRect();
+      // 右に置けるなら右。狭い窓では、項目の下に置く
+      const side = rect.right + 8 + tip.offsetWidth <= frame.right - 8;
+      tip.style.left = `${(side ? rect.right + 8 : rect.left + 8) - frame.left}px`;
+      tip.style.top = `${(side ? rect.top : rect.bottom + 4) - frame.top}px`;
+    }, wait);
+  };
+  list.addEventListener("pointerover", (event) => {
+    const item = (event.target as Element).closest<HTMLElement>(".kind");
+    if (item && event.pointerType === "mouse") showTip(item, 250);
+  });
+  list.addEventListener("pointerleave", hideTip);
+  list.addEventListener("focusin", (event) => {
+    const item = event.target as HTMLElement;
+    if (item.matches(".kind:focus-visible")) showTip(item, 0);
+  });
+  list.addEventListener("focusout", hideTip);
+  list.addEventListener("scroll", hideTip);
+  list.addEventListener("click", hideTip);
+  const empty = el("p", "kind-empty", "当てはまる種類がありません。");
+  empty.hidden = true;
+  list.append(empty);
+
+  filter.addEventListener("input", () => {
+    const query = filter.value.trim().toLowerCase();
+    let shown = 0;
+    for (const item of list.querySelectorAll<HTMLElement>(".kind")) {
+      item.hidden = !(item.dataset.search ?? "").includes(query);
+      if (!item.hidden) shown += 1;
+    }
+    empty.hidden = shown > 0;
+  });
+  // 種類の並びは、上下の矢印でも動ける
+  list.addEventListener("keydown", (event) => {
+    if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
+    const items = Array.from(list.querySelectorAll<HTMLElement>(".kind:not([hidden])"));
+    const next =
+      items[
+        items.indexOf(document.activeElement as HTMLElement) + (event.key === "ArrowDown" ? 1 : -1)
+      ];
+    if (!next) return;
+    event.preventDefault();
+    next.focus();
+    next.click();
+  });
+
+  const detail = el("section", "kind-detail");
+  detail.id = "kind-detail";
+
+  const body = el("div", "picker-body");
+  body.append(list, detail);
+  dialog.append(head, body, tip);
+  // 閉じたら、絞り込みを戻す。次に開いた時に、種類が欠けて見えないようにする
+  dialog.addEventListener("close", () => {
+    filter.value = "";
+    filter.dispatchEvent(new Event("input"));
+  });
+  // ダイアログの外(薄暗い所)を押したら閉じる
+  dialog.addEventListener("click", (event) => {
+    if (event.target === dialog) dialog.close();
+  });
+
+  picksBar.append(toggle, summary, chips, dialog);
+}
+
+/** 右側。見ている種類の案を、説明つきで並べる */
+function renderDetail(): void {
+  const detail = picker?.querySelector<HTMLElement>("#kind-detail");
+  const kind = pickerKind;
+  if (!detail || !kind) return;
+
+  const title = el("h3", "detail-title", kindLabel(kind));
+  const info = kindInfo(kind);
+  // どういう部品で、このサイトのどこにあるか。名前を知らなくても選べるようにする
+  const about = el("dl", "detail-about");
+  if (info?.about) about.append(el("dt", "", "どういう部品か"), el("dd", "", info.about));
+  if (info?.where) about.append(el("dt", "", "このサイトでは"), el("dd", "", info.where));
+  const note = el("p", "detail-note");
+  note.id = "detail-note";
+
+  const options = el("fieldset", "options");
+  options.append(el("legend", "visually-hidden", `${kindLabel(kind)}の案`));
+  const option = (value: string, name: string, sub: string): void => {
+    const row = el("label", "option");
+    const radio = el("input", "");
+    radio.type = "radio";
+    radio.name = "pick";
+    radio.value = value;
+    radio.checked = (state.picks[kind] ?? "") === value;
+    radio.addEventListener("change", () => setPick(kind, value || null));
+    const text = el("span", "option-text");
+    text.append(el("strong", "option-name", name), el("span", "option-sub", sub));
+    row.append(radio, text);
+    options.append(row);
+  };
+  option("", "元のまま", "載せ替えずに、元のページの部品を見せる");
+  for (const lab of byKind.get(kind) ?? []) {
+    if (!lab.meta.replaces) continue;
+    option(lab.key, shortName(lab.key), `${lab.user}${lab.meta.aim ? ` ・ ${lab.meta.aim}` : ""}`);
+  }
+
+  const compare = button("この種類の案を触り比べる", "picker-button", () => {
+    picker?.close();
+    state.view = "compare";
+    state.kind = kind;
+    render();
+  });
+
+  detail.replaceChildren(title, about, note, options, compare);
+  updateDetailNote();
+}
+
+function updateDetailNote(): void {
+  const note = picker?.querySelector<HTMLElement>("#detail-note");
+  if (!note || !pickerKind) return;
+  const hit = hitFor(pickerKind);
+  note.classList.toggle("warn", hit?.count === 0);
+  if (!state.picks[pickerKind]) note.textContent = "いまは、元のままです。";
+  else if (!hit) note.textContent = "載せ替えています…";
+  else if (hit.count === 0)
+    note.textContent = `${hit.selector} に当たる要素がありません(0 か所)。meta.json の replaces を見直してください。`;
+  else note.textContent = `${hit.selector} の ${hit.count} か所に載せています。`;
+}
+
+/** 左側。作り直さず、文字と印だけを更新する(焦点を動かさないため) */
+function updateKindList(): void {
+  for (const item of picker?.querySelectorAll<HTMLElement>(".kind") ?? []) {
+    const kind = item.dataset.kind ?? "";
+    const key = state.picks[kind];
+    const count = swappable[kind]?.length ?? 0;
+    const pick = item.querySelector(".kind-pick");
+    if (pick)
+      pick.textContent = `${key ? shortName(key) : "元のまま"}${count > 1 ? ` ・ ${count} 案` : ""}`;
+    item.classList.toggle("off", !key);
+    item.classList.toggle("warn", hitFor(kind)?.count === 0);
+    item.setAttribute("aria-current", String(kind === pickerKind));
+  }
+}
+
+/** 1 行の要約と、気にしてほしい所(外している種類、当たらなかった案)の札を更新する */
+function renderSummary(): void {
+  const summary = picksBar.querySelector("#summary");
+  const chips = picksBar.querySelector("#chips");
+  if (!summary || !chips) return;
+
+  const off = swapKinds.filter((kind) => !state.picks[kind]);
+  const places = applied.reduce((sum, a) => sum + a.count, 0);
+  const missed = applied.filter((a) => a.count === 0);
+  summary.textContent =
+    off.length === swapKinds.length
+      ? "すべて元のままです"
+      : `${swapKinds.length - off.length} / ${swapKinds.length} 種類を載せ替え中(${places} か所)`;
+
+  chips.replaceChildren();
+  for (const a of missed.slice(0, CHIP_MAX)) {
+    const kind = swapKinds.find((k) => state.picks[k] === a.key);
+    const chip = button(`${shortName(a.key)}: 0 か所`, "chip warn", () => openPicker(kind));
+    chip.title = `${a.selector} に当たる要素がありません。押すと、案の選択を開きます`;
+    chips.append(chip);
+  }
+  for (const kind of off.slice(0, CHIP_MAX)) {
+    const chip = button(`${kindLabel(kind)}: 元のまま`, "chip", () => openPicker(kind));
+    chip.title = "押すと、この種類の案の選択を開きます";
+    chips.append(chip);
+  }
+  const rest = Math.max(0, missed.length - CHIP_MAX) + Math.max(0, off.length - CHIP_MAX);
+  if (rest > 0) chips.append(button(`ほか ${rest} 件`, "chip", () => openPicker()));
+
+  updateKindList();
+  updateDetailNote();
 }
 
 function renderStage(): void {
@@ -199,22 +510,8 @@ for (const button of document.querySelectorAll<HTMLElement>("[data-width]")) {
 window.addEventListener("message", (event) => {
   if (event.origin !== location.origin) return;
   if (event.data?.type !== "ninja:applied") return;
-  const note = document.querySelector("#applied");
-  if (!note) return;
-  const applied = event.data.applied as {
-    key: string;
-    selector: string;
-    count: number;
-  }[];
-  note.textContent =
-    applied.length === 0
-      ? "載せ替えなし"
-      : applied
-          .map(
-            (a) =>
-              `${a.key} → ${a.selector}(${a.count} か所${a.count === 0 ? "。セレクタに当たる要素がありません" : ""})`,
-          )
-          .join(" ／ ");
+  applied = event.data.applied as Applied[];
+  renderSummary();
 });
 
 render();

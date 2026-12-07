@@ -5,6 +5,7 @@ import { animateSafe } from "@ninja-ui/core/shared/motion";
  *
  * 印に触れると、煙がぽんと上がって、説明が現れる。離すと、すっと消える。
  * 中身が説明の文になる。カーソルを乗せる、キーボードで移る、指で押す、のどれでも出る。
+ * `data-hint` がある時は、それが説明になり、中身は印(押す所)の文字になる。
  */
 
 const template = document.createElement("template");
@@ -108,6 +109,21 @@ export default class TooltipDoron extends HTMLElement {
     this.addEventListener("keydown", (event) => {
       if (event.key === "Escape") this.#hide();
     });
+  }
+
+  connectedCallback(): void {
+    const hint = this.dataset.hint;
+    if (!hint) return;
+    const root = this.shadowRoot as ShadowRoot;
+    const trigger = root.querySelector("button") as HTMLButtonElement;
+    const slot = root.querySelector("slot") as HTMLSlotElement;
+    // 中身を印の側に移し、説明は属性から入れる
+    trigger.replaceChildren(slot);
+    this.#tip.textContent = hint;
+    const label = this.getAttribute("aria-label");
+    if (label) trigger.setAttribute("aria-label", label);
+    this.removeAttribute("aria-label");
+    this.removeAttribute("tabindex");
   }
 
   #show = (): void => {

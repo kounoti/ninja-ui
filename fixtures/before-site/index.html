@@ -25,6 +25,18 @@
     </header>
 
     <main id="top">
+      <p class="alert" role="status">
+        本日は、落ち葉の掃除のため、石垣への道を15時まで閉じています。
+      </p>
+
+      <nav class="breadcrumb" aria-label="現在地">
+        <ol>
+          <li><a href="#top">里の案内</a></li>
+          <li><a href="#top">かげろう</a></li>
+          <li aria-current="page">観光案内</li>
+        </ol>
+      </nav>
+
       <section class="hero">
         <div class="hero-text">
           <p class="eyebrow">観光案内</p>
@@ -49,17 +61,17 @@
         <h2>見どころ</h2>
         <ul class="cards">
           <li class="card">
-            <h3>からくり屋敷</h3>
+            <h3>からくり屋敷 <span class="tag">人気</span></h3>
             <p>回る壁、隠し階段、抜け穴。案内人の説明つきで見学できます。</p>
             <p class="meta">所要 約40分 ／ 9:00〜16:30</p>
           </li>
           <li class="card">
-            <h3>組紐の工房</h3>
+            <h3>組紐の工房 <span class="tag">雨の日も</span></h3>
             <p>糸を組んで帯締めを作る工房です。職人の手元を間近で見られます。</p>
             <p class="meta">所要 約20分 ／ 10:00〜15:00</p>
           </li>
           <li class="card">
-            <h3>城あとの石垣</h3>
+            <h3>城あとの石垣 <span class="tag">無料</span></h3>
             <p>里を見下ろす高い石垣。上まで歩いて10分ほどです。</p>
             <p class="meta">終日 ／ 無料</p>
           </li>
@@ -86,6 +98,19 @@
           12月の営業時間が変わります。
           <button class="notice-open" type="button">くわしく見る</button>
         </p>
+        <ul class="news-list">
+          <li data-page="1"><time datetime="2026-12-01">12月1日</time> 12月の営業時間をお知らせします。</li>
+          <li data-page="1"><time datetime="2026-11-20">11月20日</time> 屋敷の庭の紅葉が見ごろです。</li>
+          <li data-page="2" hidden><time datetime="2026-11-05">11月5日</time> 組紐づくりに、子ども向けの回ができました。</li>
+          <li data-page="2" hidden><time datetime="2026-10-18">10月18日</time> 駐車場を10台ぶん広げました。</li>
+          <li data-page="3" hidden><time datetime="2026-10-02">10月2日</time> 秋の里まつりは、10月の第3日曜です。</li>
+          <li data-page="3" hidden><time datetime="2026-09-12">9月12日</time> 石垣への道に手すりを付けました。</li>
+        </ul>
+        <nav class="pager" aria-label="お知らせのページ">
+          <a href="#news" data-page="1" aria-current="page">1</a>
+          <a href="#news" data-page="2">2</a>
+          <a href="#news" data-page="3">3</a>
+        </nav>
         <dialog class="notice" aria-labelledby="notice-title">
           <h3 id="notice-title">12月の営業時間</h3>
           <p>12月は日の入りが早いため、屋敷の見学は15時30分で受付を終わります。</p>
@@ -97,16 +122,52 @@
 
       <section id="experience" class="section alt">
         <h2>体験</h2>
+        <p class="crowd">
+          ただいまの混み具合
+          <progress class="crowd-bar" value="60" max="100" aria-label="混み具合">60%</progress>
+          <span>やや混んでいます</span>
+        </p>
         <table class="table">
           <thead>
             <tr><th>体験</th><th>時間</th><th>料金</th></tr>
           </thead>
           <tbody>
             <tr><td>手裏剣打ち</td><td>15分</td><td>500円</td></tr>
-            <tr><td>忍者衣装の貸し出し</td><td>1日</td><td>1,500円</td></tr>
+            <tr><td>忍者衣装の貸し出し <button class="hint" type="button" aria-label="補足" data-hint="子ども用は、身長100cmからあります">?</button></td><td>1日</td><td>1,500円</td></tr>
             <tr><td>組紐づくり</td><td>60分</td><td>2,000円</td></tr>
           </tbody>
         </table>
+        <p class="vacancy-row">
+          <button class="vacancy-open" type="button">今日の空きを確かめる</button>
+          <span class="spinner" role="status" aria-label="確かめています" hidden></span>
+          <span class="vacancy" role="status" hidden>本日は、どの体験も空きがあります。</span>
+        </p>
+        <p>
+          <button class="drawer-open" type="button" aria-controls="bring" aria-expanded="false">
+            持ち物と注意を見る
+          </button>
+        </p>
+      </section>
+
+      <section id="voices" class="section">
+        <h2>訪れた人の声</h2>
+        <ul class="voices">
+          <li class="voice">
+            <span class="stars" role="img" aria-label="5点中5点" data-value="5">★★★★★</span>
+            <p>回る壁に子どもが大喜びでした。案内の方の話も分かりやすかったです。</p>
+            <p class="who">30代・家族で</p>
+          </li>
+          <li class="voice">
+            <span class="stars" role="img" aria-label="5点中4点" data-value="4">★★★★☆</span>
+            <p>組紐づくりは思ったより難しく、夢中になりました。帰りに石垣にも登りました。</p>
+            <p class="who">50代・友人と</p>
+          </li>
+          <li class="voice">
+            <span class="stars" role="img" aria-label="5点中4点" data-value="4">★★★★☆</span>
+            <p>駅から歩けるのが助かります。昼の食事どころが、もう少しあるとうれしいです。</p>
+            <p class="who">20代・ひとりで</p>
+          </li>
+        </ul>
       </section>
 
       <section id="faq" class="section">
@@ -127,14 +188,45 @@
 
       <section id="access" class="section alt">
         <h2>アクセス</h2>
-        <dl class="access">
-          <dt>電車</dt>
-          <dd>かげろう駅から歩いて12分</dd>
-          <dt>車</dt>
-          <dd>里の入口に駐車場(40台・無料)</dd>
-          <dt>休み</dt>
-          <dd>毎週水曜、年末年始</dd>
-        </dl>
+        <div class="tabs">
+          <div class="tab-list" role="tablist" aria-label="行き方">
+            <button type="button" role="tab" id="tab-train" aria-controls="panel-train" aria-selected="true">電車</button>
+            <button type="button" role="tab" id="tab-car" aria-controls="panel-car" aria-selected="false">車</button>
+            <button type="button" role="tab" id="tab-bus" aria-controls="panel-bus" aria-selected="false">バス</button>
+          </div>
+          <div class="tab-panel" role="tabpanel" id="panel-train" aria-labelledby="tab-train">
+            かげろう駅から歩いて12分です。駅前の案内板に、里までの道順があります。
+          </div>
+          <div class="tab-panel" role="tabpanel" id="panel-car" aria-labelledby="tab-car" hidden>
+            里の入口に駐車場があります(50台・無料)。大型バスは、前日までにご連絡ください。
+          </div>
+          <div class="tab-panel" role="tabpanel" id="panel-bus" aria-labelledby="tab-bus" hidden>
+            かげろう駅前から「里の入口」行きで6分です。1時間に2本あります。
+          </div>
+        </div>
+        <p class="address">
+          <span id="address-text">かげろう町 忍び谷 1-2-3(架空の住所です)</span>
+          <button class="copy" type="button">住所をコピー</button>
+        </p>
+        <p class="rest">休み: 毎週水曜、年末年始</p>
+        <div class="hours-row">
+          <div class="popover">
+            <button class="popover-open" type="button" aria-controls="hours" aria-expanded="false">
+              営業時間を見る
+            </button>
+            <div class="popover-body" id="hours" hidden>
+              <dl class="hours">
+                <dt>屋敷の見学</dt>
+                <dd>9:00〜16:30</dd>
+                <dt>組紐の工房</dt>
+                <dd>10:00〜15:00</dd>
+                <dt>案内所</dt>
+                <dd>8:30〜17:00</dd>
+              </dl>
+            </div>
+          </div>
+        </div>
+        <p class="toast" role="status" hidden>住所をコピーしました</p>
       </section>
 
       <section id="contact" class="section">
@@ -144,10 +236,38 @@
             お名前
             <input name="name" type="text" autocomplete="name" />
           </label>
+          <div class="field">
+            <label for="month">ご希望の月</label>
+            <select class="month" id="month" name="month">
+              <option value="12">12月</option>
+              <option value="1">1月</option>
+              <option value="2">2月</option>
+              <option value="3">3月</option>
+            </select>
+          </div>
+          <label>
+            人数
+            <span class="range-row">
+              <input class="people" type="range" name="people" min="1" max="10" value="2" />
+              <output class="people-out">2人</output>
+            </span>
+          </label>
+          <fieldset class="choices">
+            <legend>興味のある体験</legend>
+            <label class="check"><input type="checkbox" name="interest" value="shuriken" /> 手裏剣打ち</label>
+            <label class="check"><input type="checkbox" name="interest" value="costume" /> 忍者衣装</label>
+            <label class="check"><input type="checkbox" name="interest" value="kumihimo" /> 組紐づくり</label>
+          </fieldset>
+          <fieldset class="choices">
+            <legend>ご希望の時間帯</legend>
+            <label class="radio"><input type="radio" name="time" value="am" checked /> 午前</label>
+            <label class="radio"><input type="radio" name="time" value="pm" /> 午後</label>
+          </fieldset>
           <label>
             ご用件
             <textarea name="message" rows="4"></textarea>
           </label>
+          <label class="switch"><input type="checkbox" name="reply" checked /> 返信をメールで受け取る</label>
           <button class="send" type="submit">送信する</button>
           <p class="form-result" role="status" hidden>
             送信しました(このページは見本なので、実際には送られません)。
@@ -155,6 +275,19 @@
         </form>
       </section>
     </main>
+
+    <aside class="drawer" id="bring" role="dialog" aria-labelledby="bring-title" hidden>
+      <h3 id="bring-title">持ち物と注意</h3>
+      <ul>
+        <li>歩きやすい靴でお越しください。石垣への道は土の坂です。</li>
+        <li>屋敷の中は、靴を脱いで上がります。</li>
+        <li>手裏剣打ちは、長い髪を結んでからお願いします。</li>
+        <li>飲み物は、案内所の前で買えます。</li>
+      </ul>
+      <button class="drawer-close" type="button" data-close>閉じる</button>
+    </aside>
+
+    <a class="to-top" href="#top">先頭へ</a>
 
     <footer class="site-footer">
       <p>忍びの里 かげろう 観光案内</p>

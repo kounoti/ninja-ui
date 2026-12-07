@@ -5,6 +5,7 @@ import { animateSafe, DURATION, EASE } from "@ninja-ui/core/shared/motion";
  *
  * 選んだタブの下に、くないが飛んできて刺さる。少し行き過ぎて、びよんと止まる。
  * 中の <button> を 1 つずつのタブとして読む。左右の矢印キーでも移れる。
+ * button の後ろに同じ数の要素を並べると、それぞれのタブの中身になる(`role="tabpanel"` でもよい)。
  */
 
 const template = document.createElement("template");
@@ -63,6 +64,8 @@ template.innerHTML = `
     padding: 0.9em 0.2em 0;
     color: var(--ink);
   }
+  .panel[hidden] { display: none; }
+  ::slotted([slot="panel"]) { padding: 0.9em 0.2em 0; color: var(--ink); }
 
   @media (prefers-reduced-motion: reduce) {
     .mark { transition: none; }
@@ -72,7 +75,8 @@ template.innerHTML = `
   <slot></slot>
   <span class="mark" part="mark" aria-hidden="true"></span>
 </div>
-<div class="panel" part="panel" role="tabpanel" id="panel" aria-live="polite"></div>
+<slot name="panel"></slot>
+<div class="panel" part="panel" aria-live="polite"></div>
 `;
 
 export default class TabsKunai extends HTMLElement {
@@ -80,6 +84,7 @@ export default class TabsKunai extends HTMLElement {
   #mark: HTMLElement;
   #panel: HTMLElement;
   #tabs: HTMLElement[] = [];
+  #panels: HTMLElement[] = [];
 
   constructor() {
     super();
@@ -97,6 +102,22 @@ export default class TabsKunai extends HTMLElement {
     this.addEventListener("keydown", this.#onKey);
   }
 
+  connectedCallback(): void {
+    // 入れ物(タブの並びを包む div など)をほどいて、タブと中身を自分の直下に並べ直す
+    const tabs = Array.from(this.querySelectorAll("button"));
+    const given = Array.from(this.querySelectorAll<HTMLElement>('[role="tabpanel"]'));
+    const panels =
+      given.length > 0
+        ? given
+        : Array.from(this.children).filter(
+            (el): el is HTMLElement =>
+              el instanceof HTMLElement && el.tagName !== "BUTTON" && !el.querySelector("button"),
+          );
+    for (const panel of panels) panel.slot = "panel";
+    this.#panels = panels;
+    if (tabs.some((tab) => tab.parentElement !== this)) this.replaceChildren(...tabs, ...panels);
+  }
+
   #collect = (): void => {
     this.#tabs = this.#slot
       .assignedElements()
@@ -105,7 +126,8 @@ export default class TabsKunai extends HTMLElement {
       tab.setAttribute("role", "tab");
       tab.setAttribute("type", "button");
     }
-    const first = this.#tabs[0];
+    const first =
+      this.#tabs.find((tab) => tab.getAttribute("aria-selected") === "true") ?? this.#tabs[0];
     if (first) this.#select(first, false);
   };
 
@@ -120,6 +142,12 @@ export default class TabsKunai extends HTMLElement {
     const rect = selected.getBoundingClientRect();
     const center = rect.left - list.getBoundingClientRect().left + list.scrollLeft + rect.width / 2;
     this.#mark.style.translate = `${center}px 0`;
+    // 中身があれば、選んだ物だけを見せる。無ければ、選んだ名前を出す
+    const index = this.#tabs.indexOf(selected);
+    this.#panels.forEach((panel, i) => {
+      panel.hidden = i !== index;
+    });
+    this.#panel.hidden = this.#panels.length > 0;
     this.#panel.textContent = `「${selected.textContent?.trim() ?? ""}」を選んでいます`;
 
     if (!animate) return;

@@ -103,6 +103,7 @@ labs で発散 → 触り比べ → 採用(promote) → core で磨く → 提�
 | [docs/concept.md](./docs/concept.md)                         | 思い、コンセプト、決まり                             |
 | [docs/architecture.md](./docs/architecture.md)               | 構成、依存の向き、載せ替えの仕組み                   |
 | [docs/playground.md](./docs/playground.md)                   | 確認環境の使い方(動画つき)                           |
+| [docs/pitfalls.md](./docs/pitfalls.md)                       | 部品を書く時の落とし穴                               |
 | [docs/workflow.md](./docs/workflow.md)                       | 発散から採用までの進め方、ブランチ                   |
 | [docs/component-checklist.md](./docs/component-checklist.md) | 採用した部品が満たす条件                             |
 | [docs/shared-ideas.md](./docs/shared-ideas.md)               | 色や動きの参考(強制しない)                           |

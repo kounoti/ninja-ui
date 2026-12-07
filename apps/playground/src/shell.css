@@ -21,6 +21,7 @@ body {
 body {
   display: grid;
   grid-template-rows: auto auto 1fr;
+  grid-template-columns: minmax(0, 1fr);
   margin: 0;
   background: var(--ink);
   color: var(--paper);
@@ -54,6 +55,7 @@ body {
 .tabs,
 .group {
   display: flex;
+  flex-wrap: wrap;
   gap: 2px;
   padding: 2px;
   border: 1px solid var(--line);
@@ -120,10 +122,329 @@ body {
   font: inherit;
 }
 
-.applied {
-  flex-basis: 100%;
+/* 案の選択。画面の上は 1 行の要約だけ。選ぶのはダイアログの中 */
+.picks-toggle,
+.picker-button,
+.chip {
+  flex: none;
+  padding: 4px 10px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--ink);
+  color: var(--paper);
+  font: inherit;
+  cursor: pointer;
+}
+
+.picks-toggle {
+  font-weight: 600;
+}
+
+.summary {
+  flex: none;
   margin: 0;
+  color: var(--paper);
+}
+
+.chips {
+  display: flex;
+  flex: 1 1 120px;
+  gap: 6px;
+  min-inline-size: 0;
+  overflow: hidden;
+}
+
+.chip {
+  padding-block: 2px;
+  border-radius: 999px;
+  color: var(--muted);
   font-size: 12px;
+  white-space: nowrap;
+}
+
+.chip.warn {
+  border-color: var(--accent);
+  color: #f0a08f;
+}
+
+.visually-hidden {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ダイアログ。左で種類を選び、右でその種類の案を選ぶ */
+.picker {
+  inline-size: min(880px, 94vw);
+  block-size: min(620px, 88vh);
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--ink-2);
+  color: var(--paper);
+  box-shadow: 0 24px 60px rgb(0 0 0 / 50%);
+}
+
+.picker[open] {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+}
+
+.picker::backdrop {
+  background: rgb(0 0 0 / 45%);
+}
+
+.picker-head {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 10px 12px;
+  align-items: center;
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--line);
+}
+
+.picker-title {
+  margin: 0;
+  font-size: 16px;
+}
+
+.picker-tools {
+  display: flex;
+  flex-wrap: wrap;
+  grid-column: 1 / -1;
+  gap: 8px;
+}
+
+.picker-filter {
+  flex: 1 1 200px;
+  min-inline-size: 0;
+  padding: 5px 10px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--ink);
+  color: var(--paper);
+  font: inherit;
+}
+
+.picker-body {
+  display: grid;
+  grid-template-columns: minmax(200px, 280px) minmax(0, 1fr);
+  min-block-size: 0;
+}
+
+.kind-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-block-size: 0;
+  padding: 8px;
+  overflow-y: auto;
+  border-inline-end: 1px solid var(--line);
+}
+
+.kind {
+  display: grid;
+  flex: none;
+  gap: 1px;
+  padding: 7px 10px;
+  border: 0;
+  border-inline-start: 3px solid #0000;
+  border-radius: 4px;
+  background: none;
+  color: var(--paper);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.kind[hidden] {
+  display: none;
+}
+
+.kind:hover {
+  background: rgb(255 255 255 / 5%);
+}
+
+.kind[aria-current="true"] {
+  border-inline-start-color: var(--paper);
+  background: var(--ink);
+}
+
+.kind-name {
+  font-weight: 600;
+}
+
+.kind-name,
+.kind-pick {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.kind-pick {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.kind.off .kind-name {
+  color: var(--muted);
+  font-weight: 400;
+}
+
+.kind.warn .kind-pick,
+.detail-note.warn {
+  color: #f0a08f;
+}
+
+.kind-empty {
+  margin: 8px 10px;
+  color: var(--muted);
+}
+
+.kind-detail {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  min-block-size: 0;
+  padding: 16px 20px;
+  overflow-y: auto;
+}
+
+.detail-title {
+  margin: 0;
+  font-size: 18px;
+}
+
+.detail-about {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 4px 12px;
+  align-self: stretch;
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 6px;
+  background: rgb(255 255 255 / 5%);
+}
+
+.detail-about dt {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 21px;
+  white-space: nowrap;
+}
+
+.detail-about dd {
+  margin: 0;
+}
+
+.detail-about:empty {
+  display: none;
+}
+
+/* 種類の説明の吹き出し。ダイアログの左上を基準に、スクリプトが置く */
+.kind-tip {
+  position: absolute;
+  z-index: 2;
+  inline-size: max-content;
+  max-inline-size: min(280px, 80%);
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 13px;
+  box-shadow: 0 8px 20px rgb(0 0 0 / 40%);
+  pointer-events: none;
+}
+
+.kind-tip strong {
+  display: block;
+}
+
+.kind-tip[hidden] {
+  display: none;
+}
+
+.kind-about {
+  flex: 1 1 200px;
+  min-inline-size: 0;
+  margin: 0;
+}
+
+.detail-note {
+  margin: 0;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+.options {
+  display: grid;
+  gap: 8px;
+  align-self: stretch;
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.option {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 10px;
+  align-items: start;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.option:has(input:checked) {
+  border-color: var(--paper);
+  background: var(--ink);
+}
+
+.option input {
+  margin: 4px 0 0;
+  accent-color: var(--paper);
+}
+
+.option-text {
+  display: grid;
+  gap: 2px;
+  min-inline-size: 0;
+}
+
+.option-name,
+.option-sub {
+  overflow-wrap: anywhere;
+}
+
+.option-sub {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.picks :focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* 狭い窓では、種類の並びを上、案を下に重ねる */
+@media (max-width: 640px) {
+  .picker-body {
+    grid-template-columns: 1fr;
+    grid-template-rows: minmax(0, 2fr) minmax(0, 3fr);
+  }
+
+  .kind-list {
+    border-inline-end: 0;
+    border-bottom: 1px solid var(--line);
+  }
 }
 
 .stage {
