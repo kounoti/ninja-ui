@@ -17,7 +17,9 @@ import {
  * 部品そのものは iframe の中(frame.ts)で動く。
  */
 
-const BEFORE_URL = "/before-site/index.html";
+// 行き先は、このページから見た相対の場所で書く。
+// GitHub Pages では /ninja-ui/ の下で配るので、/ から書くと届かない。
+const BEFORE_URL = "before-site/index.html";
 const WIDTH_PX: Record<Width, number | null> = {
   full: null,
   pc: 1280,
@@ -59,13 +61,13 @@ const picksBar = document.querySelector("#picks") as HTMLElement;
 function afterUrl(): string {
   const params = new URLSearchParams();
   for (const pick of picksToParams(state.picks)) params.append("pick", pick);
-  return `/frame.html?${params.toString()}`;
+  return `frame.html?${params.toString()}`;
 }
 
 function compareUrl(): string {
   const params = new URLSearchParams({ mode: "compare" });
   if (state.kind) params.set("kind", state.kind);
-  return `/frame.html?${params.toString()}`;
+  return `frame.html?${params.toString()}`;
 }
 
 function pane(label: string, src: string): HTMLElement {

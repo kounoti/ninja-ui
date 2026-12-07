@@ -13,7 +13,8 @@ import { applySwap } from "./swap";
  * カスタム要素の登録は窓(iframe)ごとに別なので、登録と載せ替えはこの中で行う。
  */
 
-const BEFORE_URL = "/before-site/index.html";
+// このページから見た相対の場所(GitHub Pages では / の直下で配らない)
+const BEFORE_URL = "before-site/index.html";
 
 const params = new URLSearchParams(location.search);
 
@@ -31,7 +32,7 @@ function report(applied: { key: string; selector: string; count: number }[]) {
 async function renderSite(picks: string[]): Promise<void> {
   const response = await fetch(BEFORE_URL);
   const source = new DOMParser().parseFromString(await response.text(), "text/html");
-  const base = new URL(BEFORE_URL, location.origin);
+  const base = new URL(BEFORE_URL, location.href);
 
   // 相対の URL を、ビフォーのページの場所から見た絶対の URL に直す。
   // ページ内のリンク(#faq)はそのままにする。<base> を使うと、これが別のページへ飛んでしまう。
