@@ -6,8 +6,7 @@ const REGISTRY = fileURLToPath(new URL("../../packages/labs/registry/index.ts", 
 
 /**
  * 試作のフォルダが増えた・減った時に、一覧を組み直して画面を読み込み直す。
- * 試作は確認環境の外(packages/labs)にあるので、Vite の既定の見張りだけでは
- * 新しいフォルダに気づかず、`pnpm dev` を入れ直すまで一覧に出なかった。
+ * 試作は確認環境の外(packages/labs)にあり、Vite の既定の見張りは新しいフォルダに気づかない。
  */
 function reloadOnLabChange(): Plugin {
   return {

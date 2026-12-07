@@ -5,8 +5,6 @@
 //   - packages/labs/src/<ユーザー名>/<種類>-<案>/ に index.ts と meta.json がある
 //   - meta.json に kind と aim が書いてある(雛形の仮の文のままではない)
 //   - プルリクエストでは、出した人のフォルダの外の試作を触っていない(CI の時だけ)
-//
-// 決まりを文書に書くだけだと、人も AI も忘れる。ここで機械に見させる。
 
 import { execFileSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync } from "node:fs";

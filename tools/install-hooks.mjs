@@ -1,6 +1,6 @@
 // コミットの前の確認(.githooks/)を、git に教える。pnpm install の時に自動で動く。
 //
-// 道具を足さずに済むよう、git の core.hooksPath を使う。設定はこのリポジトリの中だけに入る。
+// 設定(core.hooksPath)は、このリポジトリの中だけに入る。
 
 import { execFileSync } from "node:child_process";
 import { ROOT } from "./lib.mjs";
