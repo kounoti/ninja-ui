@@ -1,0 +1,6 @@
+{
+  "author": "kounoti",
+  "kind": "alert",
+  "aim": "立て札が上からばたんと降りてきて、揺れて止まる",
+  "replaces": "p.alert"
+}

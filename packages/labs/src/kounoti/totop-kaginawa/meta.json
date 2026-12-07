@@ -1,0 +1,7 @@
+{
+  "author": "kounoti",
+  "kind": "totop",
+  "aim": "鉤縄が上へ伸びて掛かり、それを伝ってページが戻る",
+  "replaces": "a.to-top",
+  "mode": "wrap"
+}

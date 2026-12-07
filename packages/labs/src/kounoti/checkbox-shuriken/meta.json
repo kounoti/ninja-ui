@@ -1,0 +1,6 @@
+{
+  "author": "kounoti",
+  "kind": "checkbox",
+  "aim": "選ぶと、手裏剣が回りながら飛んできて、枠に刺さる",
+  "replaces": "label.check"
+}

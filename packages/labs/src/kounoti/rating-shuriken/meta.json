@@ -1,0 +1,6 @@
+{
+  "author": "kounoti",
+  "kind": "rating",
+  "aim": "点の数だけ、手裏剣が順に飛んできて刺さる",
+  "replaces": "span.stars"
+}

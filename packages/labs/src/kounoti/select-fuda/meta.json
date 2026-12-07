@@ -1,0 +1,7 @@
+{
+  "author": "kounoti",
+  "kind": "select",
+  "aim": "押すと、選べる物が木札になって、上から1枚ずつ下りてくる",
+  "replaces": "select.month",
+  "mode": "wrap"
+}

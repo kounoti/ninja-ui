@@ -1,0 +1,7 @@
+{
+  "author": "kounoti",
+  "kind": "popover",
+  "aim": "天井の隠し戸が、ぱたんと下へ開くように現れる",
+  "replaces": ".popover",
+  "mode": "wrap"
+}

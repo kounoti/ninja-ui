@@ -1,0 +1,6 @@
+{
+  "author": "kounoti",
+  "kind": "radio",
+  "aim": "選ぶと、的の真ん中に当たって、輪が広がる",
+  "replaces": "label.radio"
+}

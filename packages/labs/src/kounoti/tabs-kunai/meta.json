@@ -1,5 +1,6 @@
 {
   "author": "kounoti",
   "kind": "tabs",
-  "aim": "選んだタブの下に、くないが飛んできて刺さる"
+  "aim": "選んだタブの下に、くないが飛んできて刺さる",
+  "replaces": ".tabs"
 }

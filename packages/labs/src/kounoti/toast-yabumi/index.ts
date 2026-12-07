@@ -5,6 +5,9 @@ import { animateSafe, DURATION } from "@ninja-ui/core/shared/motion";
  *
  * 斜め上から矢が飛んできて、とん、と刺さる。刺さった矢に文が結んである。
  * しばらくすると、すっと消える。`show()` を呼んでも出せる。
+ *
+ * 中に `hidden` で出し入れする要素がある時は、それを包んで使う(mode: wrap)。
+ * 元の要素が出たら矢文を出し、隠れたら消す。出す時機は、元のページに任せる。
  */
 
 const template = document.createElement("template");
@@ -20,6 +23,17 @@ template.innerHTML = `
   :host([hidden]) { display: none; }
 
   .place { min-block-size: 3.4rem; display: grid; align-items: end; }
+
+  /* 包んで使う時。画面の下に浮かべ、元の要素の見た目は消して、矢文の中身にする */
+  :host([wrapping]) {
+    position: fixed;
+    inset-inline: 0;
+    inset-block-end: 20px;
+    z-index: 10;
+    pointer-events: none;
+  }
+  :host([wrapping]) button { display: none; }
+  :host([wrapping]) ::slotted(*) { all: unset !important; }
 
   .toast {
     position: relative;
@@ -87,6 +101,7 @@ const STAY_MS = 2800;
 export default class ToastYabumi extends HTMLElement {
   #toast: HTMLElement;
   #timer: ReturnType<typeof setTimeout> | undefined;
+  #watcher: MutationObserver | null = null;
 
   constructor() {
     super();
@@ -94,14 +109,28 @@ export default class ToastYabumi extends HTMLElement {
     root.appendChild(template.content.cloneNode(true));
     this.#toast = root.querySelector(".toast") as HTMLElement;
     root.querySelector("button")?.addEventListener("click", () => this.show());
+    root.querySelector("slot")?.addEventListener("slotchange", this.#setup);
   }
 
   disconnectedCallback(): void {
     clearTimeout(this.#timer);
+    this.#watcher?.disconnect();
   }
 
+  /** 中に、出し入れされる要素が 1 つだけあれば、それに合わせて動く */
+  #setup = (): void => {
+    const given = this.firstElementChild as HTMLElement | null;
+    if (this.#watcher || this.children.length !== 1 || !given?.hasAttribute("role")) return;
+    this.setAttribute("wrapping", "");
+    this.#watcher = new MutationObserver(() => {
+      if (given.hasAttribute("hidden")) this.#hide();
+      else this.show(false);
+    });
+    this.#watcher.observe(given, { attributes: true, attributeFilter: ["hidden"] });
+  };
+
   /** 飛んできて刺さり、少し揺れて止まる */
-  show(): void {
+  show(autoHide = true): void {
     clearTimeout(this.#timer);
     this.#toast.hidden = false;
     animateSafe(
@@ -115,7 +144,7 @@ export default class ToastYabumi extends HTMLElement {
       ],
       { duration: DURATION.travel, easing: "ease-out" },
     );
-    this.#timer = setTimeout(() => this.#hide(), STAY_MS);
+    if (autoHide) this.#timer = setTimeout(() => this.#hide(), STAY_MS);
   }
 
   #hide(): void {

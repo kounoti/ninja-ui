@@ -15,7 +15,8 @@
     "kind": "dialog",
     "label": "ダイアログ",
     "replaces": "dialog.notice",
-    "sample": "<p>からくり屋敷の見学は、9時から16時30分までです。</p>"
+    "sample": "<p>からくり屋敷の見学は、9時から16時30分までです。</p>",
+    "mode": "wrap"
   },
   {
     "kind": "carousel",
@@ -27,7 +28,8 @@
     "kind": "form",
     "label": "フォーム(入力欄)",
     "replaces": "form.contact",
-    "sample": "<label>お名前 <input name=\"name\" type=\"text\" /></label>"
+    "sample": "<label>お名前 <input name=\"name\" type=\"text\" /></label>",
+    "mode": "wrap"
   },
   {
     "kind": "accordion",
@@ -38,8 +40,8 @@
   {
     "kind": "tabs",
     "label": "タブ",
-    "replaces": null,
-    "sample": "<button>見学</button><button>体験</button><button>食事</button>"
+    "replaces": ".tabs",
+    "sample": "<button>電車</button><button>車</button><button>バス</button><div>駅から歩いて12分です。</div><div>入口に駐車場があります。</div><div>駅前から6分です。</div>"
   },
   {
     "kind": "card",
@@ -50,19 +52,118 @@
   {
     "kind": "toast",
     "label": "お知らせ(トースト)",
-    "replaces": null,
-    "sample": "予約を受け付けました"
+    "replaces": "p.toast",
+    "sample": "予約を受け付けました",
+    "mode": "wrap"
   },
   {
     "kind": "tooltip",
     "label": "ツールチップ",
-    "replaces": null,
+    "replaces": ".hint",
     "sample": "所要 約40分"
   },
   {
     "kind": "loader",
     "label": "読み込み表示",
-    "replaces": null,
-    "sample": ""
+    "replaces": ".spinner",
+    "sample": "",
+    "mode": "wrap"
+  },
+  {
+    "kind": "link",
+    "label": "リンク",
+    "replaces": "a.cta",
+    "mode": "wrap",
+    "sample": "<a href=\"#access\" style=\"display:inline-block;padding:10px 20px;border-radius:4px;background:#2f5d73;color:#fff;text-decoration:none\">アクセスを見る</a>"
+  },
+  {
+    "kind": "switch",
+    "label": "スイッチ",
+    "replaces": "label.switch",
+    "sample": "<input type=\"checkbox\" /> 返信をメールで受け取る"
+  },
+  {
+    "kind": "checkbox",
+    "label": "チェックボックス",
+    "replaces": "label.check",
+    "sample": "<input type=\"checkbox\" /> 手裏剣打ち"
+  },
+  {
+    "kind": "radio",
+    "label": "ラジオボタン",
+    "replaces": "label.radio",
+    "sample": "<input type=\"radio\" name=\"sample-time\" /> 午前"
+  },
+  {
+    "kind": "badge",
+    "label": "バッジ",
+    "replaces": "span.tag",
+    "sample": "人気"
+  },
+  {
+    "kind": "rating",
+    "label": "評価",
+    "replaces": "span.stars",
+    "sample": "★★★★☆"
+  },
+  {
+    "kind": "alert",
+    "label": "お知らせの帯",
+    "replaces": "p.alert",
+    "sample": "本日は、石垣への道を15時まで閉じています。"
+  },
+  {
+    "kind": "breadcrumb",
+    "label": "パンくず",
+    "replaces": "nav.breadcrumb",
+    "sample": "<ol><li><a href=\"#top\">里の案内</a></li><li><a href=\"#top\">かげろう</a></li><li aria-current=\"page\">観光案内</li></ol>"
+  },
+  {
+    "kind": "pagination",
+    "label": "ページ送り",
+    "replaces": "nav.pager",
+    "mode": "wrap",
+    "sample": "<nav style=\"display:flex;gap:6px\"><a href=\"#\" aria-current=\"page\" style=\"padding:8px 14px;border:1px solid #999;border-radius:4px;color:inherit;text-decoration:none\">1</a><a href=\"#\" style=\"padding:8px 14px;border:1px solid #999;border-radius:4px;color:inherit;text-decoration:none\">2</a><a href=\"#\" style=\"padding:8px 14px;border:1px solid #999;border-radius:4px;color:inherit;text-decoration:none\">3</a></nav>"
+  },
+  {
+    "kind": "totop",
+    "label": "先頭へ戻る",
+    "replaces": "a.to-top",
+    "mode": "wrap",
+    "sample": "<a href=\"#\" style=\"padding:8px 14px;border:1px solid #999;border-radius:4px;color:inherit;text-decoration:none\">先頭へ</a>"
+  },
+  {
+    "kind": "select",
+    "label": "セレクト",
+    "replaces": "select.month",
+    "mode": "wrap",
+    "sample": "<select><option>12月</option><option>1月</option><option>2月</option><option>3月</option></select>"
+  },
+  {
+    "kind": "slider",
+    "label": "スライダー",
+    "replaces": "input.people",
+    "mode": "wrap",
+    "sample": "<input type=\"range\" min=\"1\" max=\"10\" value=\"4\" aria-label=\"人数\" />"
+  },
+  {
+    "kind": "progress",
+    "label": "プログレス",
+    "replaces": "progress.crowd-bar",
+    "sample": "60%"
+  },
+  {
+    "kind": "popover",
+    "label": "ポップオーバー",
+    "replaces": ".popover",
+    "mode": "wrap",
+    "sample": "<div style=\"position:relative\"><button type=\"button\" aria-controls=\"sample-hours\" aria-expanded=\"false\" style=\"padding:8px 14px;font:inherit\">営業時間を見る</button><div id=\"sample-hours\" hidden style=\"position:absolute;top:calc(100% + 8px);left:0;width:max-content;padding:12px 16px;border:1px solid #999;border-radius:6px;background:#fff;color:#222\">屋敷の見学 9:00〜16:30</div></div>"
+  },
+  {
+    "kind": "drawer",
+    "label": "ドロワー",
+    "replaces": "aside.drawer",
+    "mode": "wrap",
+    "sample": "<aside hidden style=\"position:fixed;top:0;right:0;bottom:0;z-index:20;width:min(86vw,300px);padding:20px;background:#fff;color:#222;border-left:1px solid #999\"><p>歩きやすい靴でお越しください。</p><button type=\"button\" data-close style=\"padding:8px 14px;font:inherit\">閉じる</button></aside>"
   }
 ]

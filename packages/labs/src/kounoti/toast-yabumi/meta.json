@@ -1,5 +1,7 @@
 {
   "author": "kounoti",
   "kind": "toast",
-  "aim": "矢が飛んできて刺さり、結んだ文がお知らせになる"
+  "aim": "矢が飛んできて刺さり、結んだ文がお知らせになる",
+  "replaces": "p.toast",
+  "mode": "wrap"
 }
