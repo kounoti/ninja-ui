@@ -9,7 +9,11 @@ export type View = (typeof VIEWS)[number];
 export const WIDTHS = ["full", "pc", "tablet", "phone"] as const;
 export type Width = (typeof WIDTHS)[number];
 
-/** 種類 → 当てる案の名前。null は「元のまま」 */
+/**
+ * 種類 → 当てる案。null は「元のまま」。
+ * 見た目違い(variant)を選んだ時は、`kimatata/button-wood@carved` のように後ろに付く。
+ * 付いていなければ、その案の既定の見た目。
+ */
 export type Picks = Record<string, string | null>;
 
 export interface State {
@@ -22,6 +26,18 @@ export interface State {
 }
 
 const NONE = "-";
+const VARIANT_MARK = "@";
+
+/** `kimatata/button-wood@carved` を、案の名前と見た目に分ける */
+export function splitPick(pick: string): { key: string; variant: string | null } {
+  const at = pick.indexOf(VARIANT_MARK);
+  if (at < 0) return { key: pick, variant: null };
+  return { key: pick.slice(0, at), variant: pick.slice(at + 1) || null };
+}
+
+export function joinPick(key: string, variant?: string | null): string {
+  return variant ? `${key}${VARIANT_MARK}${variant}` : key;
+}
 
 function oneOf<T extends string>(list: readonly T[], value: string | null, fallback: T): T {
   return list.includes(value as T) ? (value as T) : fallback;
@@ -63,14 +79,30 @@ export function serializeState(state: State): string {
 /**
  * 明示されていない種類には、最初の案を当てる。
  * 存在しない案が指定されていた時(案が消された、URL が古い)も、最初の案に戻す。
+ *
+ * 見た目(variant)は、案ごとの一覧(variants)にある時だけ通す。
+ * 先頭は既定の見た目なので、案の名前だけに揃える(同じ画面の URL が 2 通りにならないように)。
  */
-export function resolvePicks(explicit: Picks, candidates: Record<string, string[]>): Picks {
+export function resolvePicks(
+  explicit: Picks,
+  candidates: Record<string, string[]>,
+  variants: Record<string, string[]> = {},
+): Picks {
   const resolved: Picks = {};
   for (const [kind, keys] of Object.entries(candidates)) {
     const chosen = explicit[kind];
-    if (chosen === null) resolved[kind] = null;
-    else if (chosen !== undefined && keys.includes(chosen)) resolved[kind] = chosen;
-    else resolved[kind] = keys[0] ?? null;
+    if (chosen === null) {
+      resolved[kind] = null;
+      continue;
+    }
+    const { key, variant } = splitPick(chosen ?? "");
+    if (!keys.includes(key)) {
+      resolved[kind] = keys[0] ?? null;
+      continue;
+    }
+    const known = variants[key] ?? [];
+    const keep = variant !== null && known.indexOf(variant) > 0;
+    resolved[kind] = joinPick(key, keep ? variant : null);
   }
   return resolved;
 }

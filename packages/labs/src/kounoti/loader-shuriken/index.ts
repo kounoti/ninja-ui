@@ -6,6 +6,9 @@
  *
  * 中に `hidden` で出し入れする要素がある時は、それを包んで使う(mode: wrap)。
  * 元の表示は見えなくして、出ている間だけ手裏剣を回す。
+ *
+ * 見た目違い(variant 属性): juji(既定。十字手裏剣)、happo(八方手裏剣)。
+ * 八方は、同じ刃を 45 度ずらして重ねて作る。
  */
 
 const BLADE = "M0 -22 L5 -5 L22 0 L5 5 L0 22 L-5 5 L-22 0 L-5 -5 Z";
@@ -27,6 +30,10 @@ template.innerHTML = `
   .ghost1 { opacity: 0.28; animation-delay: -70ms; }
   .ghost2 { opacity: 0.12; animation-delay: -140ms; }
   path { fill: currentColor; }
+  /* 八方手裏剣の時だけ、45 度ずらした刃を足す。刃は少し細くする */
+  .extra { display: none; rotate: 45deg; scale: 0.82; }
+  :host([variant="happo"]) .extra { display: inline; }
+  :host([variant="happo"]) g { animation-duration: 1200ms; }
   circle { fill: var(--ninja-paper, #f3ecdf); }
 
   @keyframes spin { to { rotate: 1turn; } }
@@ -39,9 +46,9 @@ template.innerHTML = `
   }
 </style>
 <svg viewBox="-26 -26 52 52" aria-hidden="true">
-  <g class="ghost2"><path d="${BLADE}" /></g>
-  <g class="ghost1"><path d="${BLADE}" /></g>
-  <g><path d="${BLADE}" /><circle r="3.5" /></g>
+  <g class="ghost2"><path d="${BLADE}" /><path class="extra" d="${BLADE}" /></g>
+  <g class="ghost1"><path d="${BLADE}" /><path class="extra" d="${BLADE}" /></g>
+  <g><path d="${BLADE}" /><path class="extra" d="${BLADE}" /><circle r="3.5" /></g>
 </svg>
 <slot></slot>
 `;

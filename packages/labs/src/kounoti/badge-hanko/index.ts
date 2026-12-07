@@ -4,6 +4,8 @@ import { animateSafe } from "@ninja-ui/core/shared/motion";
  * 判子のバッジ(仮の案)。
  *
  * 画面に入ると、朱の判子がぽんと押される。カーソルを乗せると、もう一度押す。
+ *
+ * 見た目違い(variant 属性): kaku(既定。角印)、maru(丸印)、nuri(朱で塗り、白抜き)。
  */
 
 const template = document.createElement("template");
@@ -22,6 +24,11 @@ template.innerHTML = `
     letter-spacing: 0.08em;
     line-height: 1.5;
     rotate: -4deg;
+  }
+  :host([variant="maru"]) .stamp { padding-inline: 0.9em; border-radius: 999px; rotate: 3deg; }
+  :host([variant="nuri"]) .stamp {
+    background: var(--ninja-vermilion, #c8452c);
+    color: var(--ninja-paper, #f3ecdf);
   }
 </style>
 <span class="stamp" part="base"><slot></slot></span>

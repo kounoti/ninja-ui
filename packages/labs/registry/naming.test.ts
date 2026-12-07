@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { kindFromDir, labKey, parseLabPath, tagNameFor } from "./naming";
+import { kindFromDir, labKey, normalizeVariants, parseLabPath, tagNameFor } from "./naming";
 
 describe("parseLabPath", () => {
   it("glob のパスからユーザー名と案のフォルダを取り出す", () => {
@@ -47,5 +47,27 @@ describe("labKey / kindFromDir", () => {
   it("フォルダ名の最初の語を種類とみなす", () => {
     expect(kindFromDir("button-shizumu")).toBe("button");
     expect(kindFromDir("donden")).toBe("donden");
+  });
+});
+
+describe("normalizeVariants", () => {
+  it("名前だけでも、ねらいつきでも書ける", () => {
+    expect(normalizeVariants(["block", { name: "carved", aim: "彫った木札" }])).toEqual([
+      { name: "block" },
+      { name: "carved", aim: "彫った木札" },
+    ]);
+  });
+
+  it("属性の値にできない名前と、重なった名前は読み飛ばす", () => {
+    expect(normalizeVariants(["block", "Carved!", "block", { name: "endgrain" }])).toEqual([
+      { name: "block" },
+      { name: "endgrain" },
+    ]);
+  });
+
+  it("2 つに満たない時は、見た目違いが無い物として扱う", () => {
+    expect(normalizeVariants(["only"])).toEqual([]);
+    expect(normalizeVariants(undefined)).toEqual([]);
+    expect(normalizeVariants("block")).toEqual([]);
   });
 });

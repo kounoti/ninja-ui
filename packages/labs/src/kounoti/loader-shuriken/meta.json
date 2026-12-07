@@ -3,5 +3,15 @@
   "kind": "loader",
   "aim": "手裏剣が残像を引いて回り続ける",
   "replaces": ".spinner",
-  "mode": "wrap"
+  "mode": "wrap",
+  "variants": [
+    {
+      "name": "juji",
+      "aim": "十字手裏剣。刃が 4 枚"
+    },
+    {
+      "name": "happo",
+      "aim": "八方手裏剣。刃が 8 枚で、細かく回る"
+    }
+  ]
 }
