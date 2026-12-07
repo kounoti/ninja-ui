@@ -2,18 +2,24 @@
   {
     "kind": "button",
     "label": "ボタン",
+    "about": "押すと、送信や予約などの動作が起きる部品。",
+    "where": "お問い合わせの「送信する」",
     "replaces": "button.send",
     "sample": "予約する"
   },
   {
     "kind": "menu",
     "label": "ハンバーガーメニュー",
+    "about": "三本線のボタンを押すと、行き先の一覧が出入りする部品。狭い画面で、メニューをたたんでおくのに使う。",
+    "where": "ページの一番上(スマホの幅で三本線になる)",
     "replaces": "nav.site-nav",
     "sample": "<ul><li><a href=\"#spots\">見どころ</a></li><li><a href=\"#experience\">体験</a></li><li><a href=\"#faq\">よくある質問</a></li><li><a href=\"#access\">アクセス</a></li></ul>"
   },
   {
     "kind": "dialog",
     "label": "ダイアログ",
+    "about": "ページの上に重なって出る小さな窓。閉じるまで、後ろのページは操作できない。",
+    "where": "お知らせの「くわしく見る」",
     "replaces": "dialog.notice",
     "sample": "<p>からくり屋敷の見学は、9時から16時30分までです。</p>",
     "mode": "wrap"
@@ -21,12 +27,16 @@
   {
     "kind": "carousel",
     "label": "カルーセル",
+    "about": "写真やカードを横に並べ、1枚ずつ送って見せる部品。「前へ」「次へ」で切り替える。",
+    "where": "見どころの「里の風景」",
     "replaces": ".carousel",
     "sample": "<ul><li>からくり屋敷</li><li>組紐の工房</li><li>城あとの石垣</li></ul>"
   },
   {
     "kind": "form",
     "label": "フォーム(入力欄)",
+    "about": "名前や用件を書き込む欄のまとまり。",
+    "where": "お問い合わせ",
     "replaces": "form.contact",
     "sample": "<label>お名前 <input name=\"name\" type=\"text\" /></label>",
     "mode": "wrap"
@@ -34,24 +44,32 @@
   {
     "kind": "accordion",
     "label": "アコーディオン",
+    "about": "見出しを押すと、その下の中身が開いたり閉じたりする部品。長い説明をたたんでおける。",
+    "where": "よくある質問",
     "replaces": "details.faq",
     "sample": "<details><summary>雨の日でも見学できますか</summary><p>屋敷と工房は屋内なので見学できます。</p></details>"
   },
   {
     "kind": "tabs",
     "label": "タブ",
+    "about": "見出しを押して、同じ場所の中身を切り替える部品。",
+    "where": "アクセスの「電車・車・バス」",
     "replaces": ".tabs",
     "sample": "<button>電車</button><button>車</button><button>バス</button><div>駅から歩いて12分です。</div><div>入口に駐車場があります。</div><div>駅前から6分です。</div>"
   },
   {
     "kind": "card",
     "label": "カード",
+    "about": "見出しと説明を、1枚の板にまとめた部品。同じ形の物を並べて見せる。",
+    "where": "見どころの3枚",
     "replaces": "li.card",
     "sample": "<h3>からくり屋敷</h3><p>回る壁、隠し階段、抜け穴。</p>"
   },
   {
     "kind": "toast",
     "label": "お知らせ(トースト)",
+    "about": "操作の結果を、画面の端に短い間だけ出して、自然に消える知らせ。",
+    "where": "アクセスの「住所をコピー」を押した時",
     "replaces": "p.toast",
     "sample": "予約を受け付けました",
     "mode": "wrap"
@@ -59,12 +77,16 @@
   {
     "kind": "tooltip",
     "label": "ツールチップ",
+    "about": "印にカーソルを乗せるか、押した時にだけ出る、短い補足。",
+    "where": "体験の表の「?」",
     "replaces": ".hint",
     "sample": "所要 約40分"
   },
   {
     "kind": "loader",
     "label": "読み込み表示",
+    "about": "待っている間、「いま読み込み中」と伝える、回る印。",
+    "where": "体験の「今日の空きを確かめる」を押した直後",
     "replaces": ".spinner",
     "sample": "",
     "mode": "wrap"
@@ -72,6 +94,8 @@
   {
     "kind": "link",
     "label": "リンク",
+    "about": "押すと、別のページや、ページの中の別の場所へ移る文字やボタン。",
+    "where": "最初の案内の「アクセスを見る」",
     "replaces": "a.cta",
     "mode": "wrap",
     "sample": "<a href=\"#access\" style=\"display:inline-block;padding:10px 20px;border-radius:4px;background:#2f5d73;color:#fff;text-decoration:none\">アクセスを見る</a>"
@@ -79,48 +103,64 @@
   {
     "kind": "switch",
     "label": "スイッチ",
+    "about": "入・切を切り替えるつまみ。押すと、その場で設定が替わる。",
+    "where": "フォームの「返信をメールで受け取る」",
     "replaces": "label.switch",
     "sample": "<input type=\"checkbox\" /> 返信をメールで受け取る"
   },
   {
     "kind": "checkbox",
     "label": "チェックボックス",
+    "about": "いくつでも選べる、四角い印。",
+    "where": "フォームの「興味のある体験」",
     "replaces": "label.check",
     "sample": "<input type=\"checkbox\" /> 手裏剣打ち"
   },
   {
     "kind": "radio",
     "label": "ラジオボタン",
+    "about": "並んだ中から1つだけ選ぶ、丸い印。",
+    "where": "フォームの「ご希望の時間帯」",
     "replaces": "label.radio",
     "sample": "<input type=\"radio\" name=\"sample-time\" /> 午前"
   },
   {
     "kind": "badge",
     "label": "バッジ",
+    "about": "「人気」「無料」のように、目印として添える小さな札。",
+    "where": "見どころのカードの見出しの横",
     "replaces": "span.tag",
     "sample": "人気"
   },
   {
     "kind": "rating",
     "label": "評価",
+    "about": "星の数などで、点数を見せる部品。",
+    "where": "訪れた人の声",
     "replaces": "span.stars",
     "sample": "★★★★☆"
   },
   {
     "kind": "alert",
     "label": "お知らせの帯",
+    "about": "ページの上に出す、大事な知らせの帯。トーストと違い、閉じるまで出たままになる。",
+    "where": "ページの一番上",
     "replaces": "p.alert",
     "sample": "本日は、石垣への道を15時まで閉じています。"
   },
   {
     "kind": "breadcrumb",
     "label": "パンくず",
+    "about": "いまのページがサイトのどこにあるかを、道順で示す並び。",
+    "where": "お知らせの帯の下",
     "replaces": "nav.breadcrumb",
     "sample": "<ol><li><a href=\"#top\">里の案内</a></li><li><a href=\"#top\">かげろう</a></li><li aria-current=\"page\">観光案内</li></ol>"
   },
   {
     "kind": "pagination",
     "label": "ページ送り",
+    "about": "長い一覧を何ページかに分け、番号で行き来する部品。",
+    "where": "お知らせの一覧の下",
     "replaces": "nav.pager",
     "mode": "wrap",
     "sample": "<nav style=\"display:flex;gap:6px\"><a href=\"#\" aria-current=\"page\" style=\"padding:8px 14px;border:1px solid #999;border-radius:4px;color:inherit;text-decoration:none\">1</a><a href=\"#\" style=\"padding:8px 14px;border:1px solid #999;border-radius:4px;color:inherit;text-decoration:none\">2</a><a href=\"#\" style=\"padding:8px 14px;border:1px solid #999;border-radius:4px;color:inherit;text-decoration:none\">3</a></nav>"
@@ -128,6 +168,8 @@
   {
     "kind": "totop",
     "label": "先頭へ戻る",
+    "about": "押すと、ページの一番上へ戻るボタン。",
+    "where": "画面の右下",
     "replaces": "a.to-top",
     "mode": "wrap",
     "sample": "<a href=\"#\" style=\"padding:8px 14px;border:1px solid #999;border-radius:4px;color:inherit;text-decoration:none\">先頭へ</a>"
@@ -135,6 +177,8 @@
   {
     "kind": "select",
     "label": "セレクト",
+    "about": "押すと選択肢が開き、1つを選ぶ欄。選択肢が多い時に、場所を取らずに済む。",
+    "where": "フォームの「ご希望の月」",
     "replaces": "select.month",
     "mode": "wrap",
     "sample": "<select><option>12月</option><option>1月</option><option>2月</option><option>3月</option></select>"
@@ -142,6 +186,8 @@
   {
     "kind": "slider",
     "label": "スライダー",
+    "about": "つまみを左右に動かして、数を決める部品。",
+    "where": "フォームの「人数」",
     "replaces": "input.people",
     "mode": "wrap",
     "sample": "<input type=\"range\" min=\"1\" max=\"10\" value=\"4\" aria-label=\"人数\" />"
@@ -149,12 +195,16 @@
   {
     "kind": "progress",
     "label": "プログレス",
+    "about": "どこまで進んだか、どれくらいの量かを、棒の長さで見せる部品。",
+    "where": "体験の「ただいまの混み具合」",
     "replaces": "progress.crowd-bar",
     "sample": "60%"
   },
   {
     "kind": "popover",
     "label": "ポップオーバー",
+    "about": "ボタンを押すと、そのそばに出る小さな箱。ツールチップより多くの中身を入れられる。",
+    "where": "アクセスの「営業時間を見る」",
     "replaces": ".popover",
     "mode": "wrap",
     "sample": "<div style=\"position:relative\"><button type=\"button\" aria-controls=\"sample-hours\" aria-expanded=\"false\" style=\"padding:8px 14px;font:inherit\">営業時間を見る</button><div id=\"sample-hours\" hidden style=\"position:absolute;top:calc(100% + 8px);left:0;width:max-content;padding:12px 16px;border:1px solid #999;border-radius:6px;background:#fff;color:#222\">屋敷の見学 9:00〜16:30</div></div>"
@@ -162,6 +212,8 @@
   {
     "kind": "drawer",
     "label": "ドロワー",
+    "about": "画面の端から滑って出てくる板。後ろのページを残したまま、案内やメニューを見せる。",
+    "where": "体験の「持ち物と注意を見る」",
     "replaces": "aside.drawer",
     "mode": "wrap",
     "sample": "<aside hidden style=\"position:fixed;top:0;right:0;bottom:0;z-index:20;width:min(86vw,300px);padding:20px;background:#fff;color:#222;border-left:1px solid #999\"><p>歩きやすい靴でお越しください。</p><button type=\"button\" data-close style=\"padding:8px 14px;font:inherit\">閉じる</button></aside>"
