@@ -84,10 +84,7 @@ export default class ProgressFude extends HTMLElement {
 
   connectedCallback(): void {
     if (!this.hasAttribute("role")) this.setAttribute("role", "progressbar");
-    if (
-      !this.hasAttribute("aria-label") &&
-      !this.hasAttribute("aria-labelledby")
-    ) {
+    if (!this.hasAttribute("aria-label") && !this.hasAttribute("aria-labelledby")) {
       this.setAttribute("aria-label", "進捗");
     }
     this.#apply();
@@ -102,10 +99,7 @@ export default class ProgressFude extends HTMLElement {
     const max = Number.isFinite(rawMax) && rawMax > 0 ? rawMax : 100;
     const textValue = this.textContent?.match(/[\d.]+/)?.[0];
     const rawValue = Number(this.getAttribute("value") ?? textValue ?? 0);
-    const value = Math.min(
-      max,
-      Math.max(0, Number.isFinite(rawValue) ? rawValue : 0),
-    );
+    const value = Math.min(max, Math.max(0, Number.isFinite(rawValue) ? rawValue : 0));
     const percent = (value / max) * 100;
 
     this.setAttribute("aria-valuemin", "0");

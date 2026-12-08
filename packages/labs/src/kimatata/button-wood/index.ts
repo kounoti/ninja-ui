@@ -123,13 +123,9 @@ export default class ButtonWood extends HTMLElement {
     root.appendChild(template.content.cloneNode(true));
     this.#button = root.querySelector("button") as HTMLButtonElement;
     this.#button.addEventListener("click", this.#onClick);
-    this.#button.addEventListener("pointerdown", () =>
-      this.#button.classList.add("pressed"),
-    );
+    this.#button.addEventListener("pointerdown", () => this.#button.classList.add("pressed"));
     for (const type of ["pointerup", "pointerleave", "pointercancel", "blur"]) {
-      this.#button.addEventListener(type, () =>
-        this.#button.classList.remove("pressed"),
-      );
+      this.#button.addEventListener(type, () => this.#button.classList.remove("pressed"));
     }
   }
 
