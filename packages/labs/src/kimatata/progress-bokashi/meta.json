@@ -1,7 +1,0 @@
-{
-  "author": "kimatata",
-  "kind": "progress",
-  "aim": "漢字の「一」のようにまっすぐ引き、終わりに筆圧を止めた太い墨線を重ねる",
-  "replaces": "progress.crowd-bar",
-  "sample": "60%"
-}

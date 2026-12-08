@@ -1,0 +1,17 @@
+{
+  "author": "kimatata",
+  "kind": "progress",
+  "aim": "筆運びのかすれ方を variant で切り替える墨の進捗線",
+  "replaces": "progress.crowd-bar",
+  "sample": "60%",
+  "variants": [
+    {
+      "name": "bokashi",
+      "aim": "漢字の「一」の筆運びで、太くまっすぐな墨を重ねる"
+    },
+    {
+      "name": "fude-sen",
+      "aim": "筆をひと息で横に引いた、細くかすれた墨を重ねる"
+    }
+  ]
+}
