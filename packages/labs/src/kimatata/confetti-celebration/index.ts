@@ -147,31 +147,31 @@ export default class ConfettiCelebration extends HTMLElement {
   #startRockets(): void {
     const width = window.innerWidth;
     const height = window.innerHeight;
-    const targets = [0.18, 0.4, 0.63, 0.82];
+    const targets = [0.42, 0.5, 0.58, 0.46, 0.54, 0.5];
 
     targets.forEach((ratio, index) => {
       this.#later(() => {
         const x = width * ratio;
-        const y = height * (0.3 + (index % 2) * 0.12);
+        const y = height * (0.24 + (index % 3) * 0.08);
         this.#launch(x, y, height);
         this.#later(() => this.#burst(x, y), 500);
-      }, index * 420);
+      }, index * 330);
     });
-    this.#later(() => this.#clear(), 2600);
+    this.#later(() => this.#clear(), 3500);
   }
 
   #startShower(): void {
     const width = window.innerWidth;
     const height = window.innerHeight;
-    const fountains = [0.12, 0.34, 0.66, 0.88, 0.22, 0.78];
+    const fountains = [0.4, 0.46, 0.54, 0.6, 0.43, 0.57, 0.5];
 
     fountains.forEach((ratio, wave) => {
       this.#later(
         () => this.#fountain(width * ratio, height * 0.94, wave),
-        wave * 260,
+        wave * 240,
       );
     });
-    this.#later(() => this.#clear(), 3300);
+    this.#later(() => this.#clear(), 3800);
   }
 
   #launch(x: number, y: number, height: number): void {
@@ -190,8 +190,8 @@ export default class ConfettiCelebration extends HTMLElement {
   }
 
   #burst(x: number, y: number): void {
-    for (let index = 0; index < 28; index++) {
-      const angle = (Math.PI * 2 * index) / 28 + Math.random() * 0.12;
+    for (let index = 0; index < 36; index++) {
+      const angle = (Math.PI * 2 * index) / 36 + Math.random() * 0.12;
       const distance = 48 + Math.random() * 66;
       const spark = this.#addNode(
         Math.random() > 0.76 ? "spark star" : "spark",
@@ -231,11 +231,11 @@ export default class ConfettiCelebration extends HTMLElement {
       "ease-out",
     );
 
-    for (let index = 0; index < 24; index++) {
-      const fan = (index / 23) * Math.PI * 0.82 + Math.PI * 0.09;
+    for (let index = 0; index < 28; index++) {
+      const fan = (index / 27) * Math.PI * 0.82 + Math.PI * 0.09;
       const direction = wave % 2 === 0 ? -1 : 1;
-      const dx = Math.cos(fan) * (100 + Math.random() * 145) * direction;
-      const dy = -Math.sin(fan) * (150 + Math.random() * 180);
+      const dx = Math.cos(fan) * (40 + Math.random() * 90) * direction;
+      const dy = -Math.sin(fan) * (180 + Math.random() * 190);
       const confetti = this.#addNode(
         Math.random() > 0.72 ? "confetti dot" : "confetti",
       );
