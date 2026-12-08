@@ -1,12 +1,12 @@
 import { animateSafe } from "@ninja-ui/core/shared/motion";
 
-/** ロケットを順番に打ち上げ、空の高い位置で花を開く祝賀トースト。 */
+/** 花火と紙吹雪の祝賀演出を、variantで切り替える試作。 */
+
 const template = document.createElement("template");
 template.innerHTML = `
 <style>
   :host { display: inline-grid; justify-items: start; gap: 0.5rem; }
   :host([hidden]) { display: none; }
-  :host([wrapping]) .trigger { display: none; }
   .trigger {
     all: unset;
     box-sizing: border-box;
@@ -24,7 +24,16 @@ template.innerHTML = `
   .trigger:hover { filter: brightness(1.08); }
   .trigger:active { translate: 0 2px; box-shadow: 0 1px 0 #6d2b24; }
   .trigger:focus-visible { outline: 3px solid #e8ba47; outline-offset: 3px; }
+  :host([variant="shower"]) .trigger {
+    border-color: #294c48;
+    border-radius: 0.65rem;
+    background: linear-gradient(120deg, #126b65, #238f80);
+    box-shadow: 0 3px 0 #17423e, 0 6px 14px rgb(18 70 62 / 18%);
+  }
+  :host([variant="shower"]) .trigger:active { box-shadow: 0 1px 0 #17423e; }
+  :host([variant="shower"]) .trigger:focus-visible { outline-color: #f1c84b; }
   .message { color: #493324; font-size: 0.92em; }
+  :host([variant="shower"]) .message { color: #29423d; }
   .sky {
     position: fixed;
     z-index: 9999;
@@ -32,7 +41,7 @@ template.innerHTML = `
     overflow: hidden;
     pointer-events: none;
   }
-  .rocket, .spark {
+  .rocket, .spark, .confetti, .pop {
     position: absolute;
     left: 0;
     top: 0;
@@ -51,7 +60,25 @@ template.innerHTML = `
     border-radius: 50%;
     box-shadow: 0 0 7px currentColor;
   }
-  .spark.star { inline-size: 9px; block-size: 9px; clip-path: polygon(50% 0, 62% 36%, 100% 50%, 62% 64%, 50% 100%, 38% 64%, 0 50%, 38% 36%); }
+  .spark.star {
+    inline-size: 9px;
+    block-size: 9px;
+    clip-path: polygon(50% 0, 62% 36%, 100% 50%, 62% 64%, 50% 100%, 38% 64%, 0 50%, 38% 36%);
+  }
+  .confetti {
+    inline-size: 9px;
+    block-size: 14px;
+    border-radius: 2px;
+    box-shadow: 0 1px 2px rgb(0 0 0 / 18%);
+  }
+  .confetti.dot { inline-size: 8px; block-size: 8px; border-radius: 50%; }
+  .pop {
+    inline-size: 12px;
+    block-size: 12px;
+    border: 2px solid #fff1a3;
+    border-radius: 50%;
+    box-shadow: 0 0 18px 8px rgb(255 211 93 / 58%);
+  }
   .message ::slotted(*) { margin: 0; }
   @media (prefers-reduced-motion: reduce) {
     .trigger { transition: none; }
@@ -62,50 +89,62 @@ template.innerHTML = `
 <div class="sky" part="effect" aria-hidden="true"></div>
 `;
 
-const COLORS = ["#ffe66d", "#ff704f", "#82e5d1", "#f6f1dc", "#b998ff"];
+const FIREWORK_COLORS = ["#ffe66d", "#ff704f", "#82e5d1", "#f6f1dc", "#b998ff"];
+const CONFETTI_COLORS = [
+  "#ff625e",
+  "#ffd44f",
+  "#58c9b0",
+  "#8d7bff",
+  "#f7f0db",
+  "#ff9b48",
+];
 
-export default class ToastHanabiRenga extends HTMLElement {
+export default class ConfettiCelebration extends HTMLElement {
+  static observedAttributes = ["variant"];
+
   #sky: HTMLElement;
+  #trigger: HTMLButtonElement;
   #timers: ReturnType<typeof setTimeout>[] = [];
   #nodes = new Set<HTMLElement>();
   #animations = new Set<Animation>();
-  #watcher: MutationObserver | null = null;
 
   constructor() {
     super();
     const root = this.attachShadow({ mode: "open" });
     root.append(template.content.cloneNode(true));
     this.#sky = root.querySelector(".sky") as HTMLElement;
-    root
-      .querySelector(".trigger")
-      ?.addEventListener("click", () => this.celebrate());
-    root.querySelector("slot")?.addEventListener("slotchange", this.#setupWrap);
+    this.#trigger = root.querySelector(".trigger") as HTMLButtonElement;
+    this.#trigger.addEventListener("click", () => this.celebrate());
+  }
+
+  connectedCallback(): void {
+    this.#syncVariant();
+  }
+
+  attributeChangedCallback(): void {
+    this.#syncVariant();
   }
 
   disconnectedCallback(): void {
     this.#clear();
-    this.#watcher?.disconnect();
-    this.#watcher = null;
   }
-
-  #setupWrap = (): void => {
-    const source = this.firstElementChild as HTMLElement | null;
-    if (this.#watcher || this.children.length !== 1 || !source) return;
-    this.setAttribute("wrapping", "");
-    this.#watcher = new MutationObserver(() => {
-      if (source.hidden) this.#clear();
-      else this.celebrate();
-    });
-    this.#watcher.observe(source, {
-      attributes: true,
-      attributeFilter: ["hidden"],
-    });
-    if (!source.hidden) this.celebrate();
-  };
 
   celebrate(): void {
     this.#clear();
     this.#sky.hidden = false;
+    if (this.getAttribute("variant") === "shower") this.#startShower();
+    else this.#startRockets();
+  }
+
+  #syncVariant(): void {
+    if (!this.#trigger) return;
+    this.#trigger.textContent =
+      this.getAttribute("variant") === "shower"
+        ? "紙吹雪で祝う"
+        : "花火を打ち上げる";
+  }
+
+  #startRockets(): void {
     const width = window.innerWidth;
     const height = window.innerHeight;
     const targets = [0.18, 0.4, 0.63, 0.82];
@@ -119,6 +158,20 @@ export default class ToastHanabiRenga extends HTMLElement {
       }, index * 420);
     });
     this.#later(() => this.#clear(), 2600);
+  }
+
+  #startShower(): void {
+    const width = window.innerWidth;
+    const height = window.innerHeight;
+    const fountains = [0.12, 0.34, 0.66, 0.88, 0.22, 0.78];
+
+    fountains.forEach((ratio, wave) => {
+      this.#later(
+        () => this.#fountain(width * ratio, height * 0.94, wave),
+        wave * 260,
+      );
+    });
+    this.#later(() => this.#clear(), 3300);
   }
 
   #launch(x: number, y: number, height: number): void {
@@ -145,7 +198,8 @@ export default class ToastHanabiRenga extends HTMLElement {
       );
       spark.style.left = `${x}px`;
       spark.style.top = `${y}px`;
-      const color = COLORS[index % COLORS.length] ?? "#fff5b0";
+      const color =
+        FIREWORK_COLORS[index % FIREWORK_COLORS.length] ?? "#fff5b0";
       spark.style.backgroundColor = color;
       spark.style.color = color;
       this.#animate(
@@ -159,6 +213,56 @@ export default class ToastHanabiRenga extends HTMLElement {
         ],
         950 + Math.random() * 280,
         "cubic-bezier(0.12, 0.62, 0.35, 1)",
+      );
+    }
+  }
+
+  #fountain(x: number, y: number, wave: number): void {
+    const pop = this.#addNode("pop");
+    pop.style.left = `${x}px`;
+    pop.style.top = `${y}px`;
+    this.#animate(
+      pop,
+      [
+        { transform: "translate(-50%, -50%) scale(0.2)", opacity: 0.9 },
+        { transform: "translate(-50%, -50%) scale(2.2)", opacity: 0 },
+      ],
+      420,
+      "ease-out",
+    );
+
+    for (let index = 0; index < 24; index++) {
+      const fan = (index / 23) * Math.PI * 0.82 + Math.PI * 0.09;
+      const direction = wave % 2 === 0 ? -1 : 1;
+      const dx = Math.cos(fan) * (100 + Math.random() * 145) * direction;
+      const dy = -Math.sin(fan) * (150 + Math.random() * 180);
+      const confetti = this.#addNode(
+        Math.random() > 0.72 ? "confetti dot" : "confetti",
+      );
+      confetti.style.left = `${x}px`;
+      confetti.style.top = `${y}px`;
+      confetti.style.backgroundColor =
+        CONFETTI_COLORS[(index + wave) % CONFETTI_COLORS.length] ?? "#fff1a3";
+      const fall = 90 + Math.random() * 110;
+      this.#animate(
+        confetti,
+        [
+          {
+            transform: "translate(-50%, -50%) rotate(0deg) scale(0.5)",
+            opacity: 1,
+          },
+          {
+            transform: `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) rotate(${180 + Math.random() * 360}deg) scale(1)`,
+            opacity: 1,
+            offset: 0.58,
+          },
+          {
+            transform: `translate(calc(-50% + ${dx * 1.2}px), calc(-50% + ${dy + fall}px)) rotate(${540 + Math.random() * 360}deg) scale(0.8)`,
+            opacity: 0,
+          },
+        ],
+        1500 + Math.random() * 550,
+        "cubic-bezier(0.18, 0.68, 0.32, 1)",
       );
     }
   }
@@ -183,7 +287,7 @@ export default class ToastHanabiRenga extends HTMLElement {
       fill: "forwards",
     });
     if (!animation) {
-      this.#later(() => this.#removeNode(node), 650);
+      this.#later(() => this.#removeNode(node), 700);
       return;
     }
     this.#animations.add(animation);

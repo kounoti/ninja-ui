@@ -1,8 +1,0 @@
-{
-  "author": "kimatata",
-  "kind": "toast",
-  "aim": "ロケットを順番に打ち上げ、空に色とりどりの大輪を咲かせて祝う",
-  "replaces": "p.toast",
-  "mode": "wrap",
-  "sample": "お祝いを受け付けました"
-}
