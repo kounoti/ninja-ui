@@ -90,14 +90,7 @@ template.innerHTML = `
 `;
 
 const FIREWORK_COLORS = ["#ffe66d", "#ff704f", "#82e5d1", "#f6f1dc", "#b998ff"];
-const CONFETTI_COLORS = [
-  "#ff625e",
-  "#ffd44f",
-  "#58c9b0",
-  "#8d7bff",
-  "#f7f0db",
-  "#ff9b48",
-];
+const CONFETTI_COLORS = ["#ff625e", "#ffd44f", "#58c9b0", "#8d7bff", "#f7f0db", "#ff9b48"];
 
 export default class ConfettiCelebration extends HTMLElement {
   static observedAttributes = ["variant"];
@@ -139,9 +132,7 @@ export default class ConfettiCelebration extends HTMLElement {
   #syncVariant(): void {
     if (!this.#trigger) return;
     this.#trigger.textContent =
-      this.getAttribute("variant") === "shower"
-        ? "紙吹雪で祝う"
-        : "花火を打ち上げる";
+      this.getAttribute("variant") === "shower" ? "紙吹雪で祝う" : "花火を打ち上げる";
   }
 
   #startRockets(): void {
@@ -166,10 +157,7 @@ export default class ConfettiCelebration extends HTMLElement {
     const fountains = [0.4, 0.46, 0.54, 0.6, 0.43, 0.57, 0.5];
 
     fountains.forEach((ratio, wave) => {
-      this.#later(
-        () => this.#fountain(width * ratio, height * 0.94, wave),
-        wave * 240,
-      );
+      this.#later(() => this.#fountain(width * ratio, height * 0.94, wave), wave * 240);
     });
     this.#later(() => this.#clear(), 3800);
   }
@@ -193,13 +181,10 @@ export default class ConfettiCelebration extends HTMLElement {
     for (let index = 0; index < 36; index++) {
       const angle = (Math.PI * 2 * index) / 36 + Math.random() * 0.12;
       const distance = 48 + Math.random() * 66;
-      const spark = this.#addNode(
-        Math.random() > 0.76 ? "spark star" : "spark",
-      );
+      const spark = this.#addNode(Math.random() > 0.76 ? "spark star" : "spark");
       spark.style.left = `${x}px`;
       spark.style.top = `${y}px`;
-      const color =
-        FIREWORK_COLORS[index % FIREWORK_COLORS.length] ?? "#fff5b0";
+      const color = FIREWORK_COLORS[index % FIREWORK_COLORS.length] ?? "#fff5b0";
       spark.style.backgroundColor = color;
       spark.style.color = color;
       this.#animate(
@@ -236,9 +221,7 @@ export default class ConfettiCelebration extends HTMLElement {
       const direction = wave % 2 === 0 ? -1 : 1;
       const dx = Math.cos(fan) * (40 + Math.random() * 90) * direction;
       const dy = -Math.sin(fan) * (180 + Math.random() * 190);
-      const confetti = this.#addNode(
-        Math.random() > 0.72 ? "confetti dot" : "confetti",
-      );
+      const confetti = this.#addNode(Math.random() > 0.72 ? "confetti dot" : "confetti");
       confetti.style.left = `${x}px`;
       confetti.style.top = `${y}px`;
       confetti.style.backgroundColor =
@@ -275,12 +258,7 @@ export default class ConfettiCelebration extends HTMLElement {
     return node;
   }
 
-  #animate(
-    node: HTMLElement,
-    frames: Keyframe[],
-    duration: number,
-    easing: string,
-  ): void {
+  #animate(node: HTMLElement, frames: Keyframe[], duration: number, easing: string): void {
     const animation = animateSafe(node, frames, {
       duration,
       easing,
