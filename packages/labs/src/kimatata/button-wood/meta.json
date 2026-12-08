@@ -1,0 +1,20 @@
+{
+  "author": "kimatata",
+  "kind": "button",
+  "aim": "木の角材、面取りした木札、木口の年輪を variant で切り替える",
+  "replaces": "button.send",
+  "variants": [
+    {
+      "name": "block",
+      "aim": "角材の厚みと流れる木目、押した時に沈む影で木ブロックらしさを出す"
+    },
+    {
+      "name": "carved",
+      "aim": "周囲を面取りし、中央に文字を彫り込んだ木札らしさを出す"
+    },
+    {
+      "name": "endgrain",
+      "aim": "木口の手描き風の年輪と木の塊のような重厚感を出す"
+    }
+  ]
+}
