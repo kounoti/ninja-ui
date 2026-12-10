@@ -74,6 +74,23 @@ body {
   opacity: 0.8;
 }
 
+/* 仮の版だと分かる印。どの部屋でも出す */
+.kari {
+  position: absolute;
+  inset-inline-start: 36px;
+  inset-block-start: 50px;
+  margin: 0;
+  padding: 2px 10px;
+  border: 2px solid var(--ac);
+  border-radius: 3px;
+  color: var(--ac);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  rotate: -4deg;
+  z-index: 3;
+}
+
 .count {
   position: absolute;
   inset-inline-end: 36px;
@@ -274,6 +291,8 @@ labs-kounoti-loader-shuriken {
 }
 .note {
   margin: 0;
+  text-align: center;
+  line-height: 1.7;
   font-size: 12px;
   opacity: 0.7;
 }
@@ -664,7 +683,8 @@ labs-kounoti-loader-shuriken {
 }
 
 @media (max-width: 600px) {
-  .tag {
+  .tag,
+  .kari {
     inset-inline-start: 16px;
   }
   .count {

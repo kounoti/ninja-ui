@@ -1,6 +1,6 @@
 # site ― デモサイト(作り始め)
 
-**状態: 入口のページだけあります。** 残りは段階 4([docs/workflow.md](../../docs/workflow.md))で作ります。
+**状態: 仮の版です。入口のページだけあります。** 形も中身も、3 人で決める前の物です。画面にも「仮の版」と出しています。 残りは段階 4([docs/workflow.md](../../docs/workflow.md))で作ります。
 
 ```bash
 pnpm --filter @ninja-ui/site dev
