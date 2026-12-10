@@ -20,6 +20,7 @@ const PACKAGE_DIRS = {
   "@ninja-ui/core": "packages/core",
   "@ninja-ui/labs": "packages/labs",
   "@ninja-ui/playground": "apps/playground",
+  "@ninja-ui/site": "apps/site",
 };
 
 function* sourceFiles(dir) {

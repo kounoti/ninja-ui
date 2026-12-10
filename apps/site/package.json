@@ -1,0 +1,21 @@
+{
+  "name": "@ninja-ui/site",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "デモサイト。初めて見た人に、動きと魅力を伝える",
+  "scripts": {
+    "dev": "vite",
+    "dev:lan": "vite --host",
+    "build": "vite build",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@ninja-ui/core": "workspace:*",
+    "@ninja-ui/labs": "workspace:*"
+  },
+  "devDependencies": {
+    "typescript": "^7.0.2",
+    "vite": "^8.4.1"
+  }
+}

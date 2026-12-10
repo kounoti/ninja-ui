@@ -40,6 +40,22 @@ importers:
         specifier: ^8.4.1
         version: 8.4.1(@types/node@26.6.11)
 
+  apps/site:
+    dependencies:
+      '@ninja-ui/core':
+        specifier: workspace:*
+        version: link:../../packages/core
+      '@ninja-ui/labs':
+        specifier: workspace:*
+        version: link:../../packages/labs
+    devDependencies:
+      typescript:
+        specifier: ^7.0.2
+        version: 7.0.2
+      vite:
+        specifier: ^8.4.1
+        version: 8.4.1(@types/node@26.6.11)
+
   packages/core:
     devDependencies:
       typescript:
