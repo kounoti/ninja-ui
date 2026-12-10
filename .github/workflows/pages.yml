@@ -29,6 +29,9 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm --filter @ninja-ui/playground build
+      # デモサイトは、確認環境の下の /site/ に置く。確認環境の URL は変えない
+      - run: pnpm --filter @ninja-ui/site build
+      - run: cp -r apps/site/dist apps/playground/dist/site
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
           path: apps/playground/dist
