@@ -1,0 +1,6 @@
+{
+  "author": "kimatata",
+  "kind": "select-button",
+  "aim": "組紐の結び目が選択先まで走り、きゅっと締まって止まる",
+  "replaces": ".select-button-group"
+}
