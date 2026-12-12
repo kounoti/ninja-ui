@@ -3,5 +3,15 @@
   "kind": "select",
   "aim": "押すと、選べる物が木札になって、上から1枚ずつ下りてくる",
   "replaces": "select.month",
-  "mode": "wrap"
+  "mode": "wrap",
+  "variants": [
+    {
+      "name": "fuda",
+      "aim": "今までの木札の見た目"
+    },
+    {
+      "name": "nawa",
+      "aim": "左右の穴に二本の縄を通して、木札を縦につなぐ"
+    }
+  ]
 }

@@ -109,8 +109,60 @@ template.innerHTML = `
   li.active::before { border-color: var(--paper); }
   li[aria-selected="true"]::before { background: var(--ninja-vermilion, #c8452c); }
 
+  /* 左右の穴に縄を通して、札どうしをひと続きに見せる */
+  :host([variant="nawa"]) {
+    --ink: #49311f;
+    --paper: #e8d2a7;
+  }
+  :host([variant="nawa"]) .list::before {
+    content: "";
+    position: absolute;
+    z-index: 0;
+    inset-block: 0;
+    inset-inline: 0.83em;
+    background:
+      repeating-linear-gradient(45deg, #81532e 0 2px, #c49a63 2px 4px) left / 0.28em 100% no-repeat,
+      repeating-linear-gradient(45deg, #81532e 0 2px, #c49a63 2px 4px) right / 0.28em 100% no-repeat;
+    pointer-events: none;
+  }
+  @keyframes nawa-cord-drop {
+    0% { transform: translateY(-18px) rotate(-1.5deg); }
+    48% { transform: translateY(3px) rotate(1.6deg); }
+    72% { transform: translateY(-2px) rotate(-1deg); }
+    100% { transform: translateY(0) rotate(0); }
+  }
+  :host([variant="nawa"]) .face[aria-expanded="true"] + .list::before {
+    transform-origin: top center;
+    animation: nawa-cord-drop 560ms cubic-bezier(0.2, 1, 0.36, 1) both;
+  }
+  :host([variant="nawa"]) li {
+    z-index: 1;
+  }
+  :host([variant="nawa"]) li::before {
+    background: repeating-linear-gradient(45deg, #81532e 0 2px, #c49a63 2px 4px);
+  }
+  :host([variant="nawa"]) li {
+    padding-inline: 2.1em 1.6em;
+    white-space: nowrap;
+  }
+  :host([variant="nawa"]) li::after {
+    content: "";
+    position: absolute;
+    inset-inline-end: 0.75em;
+    inline-size: 0.6em;
+    block-size: 0.6em;
+    box-sizing: border-box;
+    border: 2px solid var(--ink);
+    border-radius: 50%;
+    background: repeating-linear-gradient(45deg, #81532e 0 2px, #c49a63 2px 4px);
+  }
+  :host([variant="nawa"]) li.active::after { border-color: var(--paper); }
+
   @media (prefers-reduced-motion: reduce) {
     .mark { transition: none; }
+    :host([variant="nawa"]) .face[aria-expanded="true"] + .list::before {
+      animation: none;
+    }
   }
 </style>
 <button class="face" part="face" type="button" role="combobox" aria-haspopup="listbox"
