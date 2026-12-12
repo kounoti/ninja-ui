@@ -1,0 +1,6 @@
+{
+  "author": "kimatata",
+  "kind": "select-button",
+  "aim": "閂が選んだ区画まで滑り、かちっと収まる",
+  "replaces": ".select-button-group"
+}

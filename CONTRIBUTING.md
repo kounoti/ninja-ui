@@ -97,8 +97,8 @@ git switch -c labs/<ユーザー名>/<種類>-<案>
 
 - 試作は小さく、こまめに取り込みます。自分のフォルダの中だけなら、他の人とぶつかりません。
 - `packages/core`、`apps`、`tools`、根元の設定を変える時は、プルリクエストで一声かけます。
-- 取り込む前に `pnpm check` を通します。試作の決まり(`meta.json` の `kind` と `aim`、
-  自分のフォルダの中だけを触る)も、ここで機械が確かめます。
+- 取り込む前に `pnpm check` を通します。試作の決まり(`meta.json` の `kind` と `aim`)も、ここで機械が確かめます。
+- 他の人の試作を触ってもかまいません(見た目違いを足す、など)。CI が知らせを出すので、プルリクエストで一声かけます。
 - AI にプルリクエストを作らせる時も、ひな形の見出しを消さずに埋めさせます
   (AI 向けの決まりは [AGENTS.md](./AGENTS.md) と [.github/copilot-instructions.md](./.github/copilot-instructions.md))。
 - `main` に向けたプルリクエストや push はしません。`develop` がある程度たまったら、
