@@ -132,6 +132,14 @@
     "sample": "<input type=\"radio\" name=\"sample-time\" /> 午前"
   },
   {
+    "kind": "select-button",
+    "label": "連結選択ボタン",
+    "about": "横につながったボタンから1つを選ぶ部品。押すたびに選択が切り替わる。",
+    "where": "一覧の表示方法や、人数の選択",
+    "replaces": ".select-button-group",
+    "sample": "<button type=\"button\" aria-pressed=\"true\">一覧</button><button type=\"button\" aria-pressed=\"false\">地図</button><button type=\"button\" aria-pressed=\"false\">写真</button>"
+  },
+  {
     "kind": "badge",
     "label": "バッジ",
     "about": "「人気」「無料」のように、目印として添える小さな札。",

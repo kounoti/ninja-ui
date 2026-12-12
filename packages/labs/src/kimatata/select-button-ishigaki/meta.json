@@ -1,0 +1,6 @@
+{
+  "author": "kimatata",
+  "kind": "select-button",
+  "aim": "選んだ石が沈み、衝撃が隣の石へ伝わって小さく揺れる",
+  "replaces": ".select-button-group"
+}
