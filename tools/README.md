@@ -1,14 +1,14 @@
 # tools
 
-| ファイル            | コマンド                                                     | すること                                                                             |
-| ------------------- | ------------------------------------------------------------ | ------------------------------------------------------------------------------------ |
-| `new-lab.mjs`       | `pnpm new:lab <種類> [案の名前] [--user …] [--variants a,b]` | 自分のフォルダに、試作のひな形を作る                                                 |
-| `promote.mjs`       | `pnpm promote <ユーザー名>/<案> [--dry-run]`                 | 試作を core に採用する                                                               |
-| `check-deps.mjs`    | `pnpm check:deps`                                            | 依存の向き(apps → labs → core)を確かめる                                             |
-| `check-labs.mjs`    | `pnpm check:labs`                                            | 試作の決まり(`meta.json` の `kind` と `aim`、自分のフォルダの中だけを触る)を確かめる |
-| `pre-commit.mjs`    | (コミットの時に自動)                                         | コミットに入るファイルの書式を直し、直せない所があれば止める                         |
-| `install-hooks.mjs` | (`pnpm install` の時に自動)                                  | 上の確認を git に教える(`core.hooksPath` を `.githooks` にする)                      |
-| `lib.mjs`           |                                                              | 上の道具が共通に使う小さな物                                                         |
+| ファイル            | コマンド                                                     | すること                                                                                 |
+| ------------------- | ------------------------------------------------------------ | ---------------------------------------------------------------------------------------- |
+| `new-lab.mjs`       | `pnpm new:lab <種類> [案の名前] [--user …] [--variants a,b]` | 自分のフォルダに、試作のひな形を作る                                                     |
+| `promote.mjs`       | `pnpm promote <ユーザー名>/<案> [--dry-run]`                 | 試作を core に採用する                                                                   |
+| `check-deps.mjs`    | `pnpm check:deps`                                            | 依存の向き(apps → labs → core)を確かめる                                                 |
+| `check-labs.mjs`    | `pnpm check:labs`                                            | 試作の決まり(`meta.json` の `kind` と `aim`)を確かめる。他の人の試作を触った時は知らせる |
+| `pre-commit.mjs`    | (コミットの時に自動)                                         | コミットに入るファイルの書式を直し、直せない所があれば止める                             |
+| `install-hooks.mjs` | (`pnpm install` の時に自動)                                  | 上の確認を git に教える(`core.hooksPath` を `.githooks` にする)                          |
+| `lib.mjs`           |                                                              | 上の道具が共通に使う小さな物                                                             |
 
 どれも Node だけで動きます(追加の依存はありません)。
 

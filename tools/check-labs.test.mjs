@@ -91,48 +91,36 @@ describe("仮の文と雛形の見分け", () => {
   });
 });
 
-describe("他の人の試作を触っていないか", () => {
+describe("他の人の試作を触った時の知らせ", () => {
   const own = "packages/labs/src/kimatata/button-block/index.ts";
   const other = "packages/labs/src/kounoti/button-shizumu/index.ts";
 
-  it("自分のフォルダと、試作の外は通す", () => {
+  it("自分のフォルダと、試作の外は、何も出さない", () => {
     const result = checkOwnership({
       author: "kimatata",
-      branch: "labs/kimatata/button-block",
       changedFiles: [own, "docs/pitfalls.md", "packages/labs/kinds.json"],
     });
     expect(result).toEqual({ errors: [], warnings: [] });
   });
 
-  it("試作のプルリクエストで他の人の試作を触ると止める", () => {
-    const result = checkOwnership({
-      author: "kimatata",
-      branch: "labs/kimatata/button-block",
-      changedFiles: [own, other],
-    });
-    expect(result.errors[0]).toContain("kounoti(1 件)");
+  it("他の人の試作を触っても止めず、知らせだけを出す", () => {
+    const result = checkOwnership({ author: "kimatata", changedFiles: [own, other] });
+    expect(result.errors).toHaveLength(0);
+    expect(result.warnings).toHaveLength(1);
+    expect(result.warnings[0]).toContain("kounoti(1 件)");
   });
 
-  it("決まった形でないブランチも、試作として扱う", () => {
+  it("触った相手ごとに、件数をまとめる", () => {
     const result = checkOwnership({
-      author: "kimatata",
-      branch: "kimatata/parts",
-      changedFiles: [other],
+      author: "ukapmihs",
+      changedFiles: [other, own, "packages/labs/src/kounoti/button-shizumu/meta.json"],
     });
-    expect(result.errors).toHaveLength(1);
-  });
-
-  it("確認環境や採用の作業(chore/、core/)では、知らせるだけ", () => {
-    for (const branch of ["chore/format", "core/button"]) {
-      const result = checkOwnership({ author: "kimatata", branch, changedFiles: [other] });
-      expect(result.errors).toHaveLength(0);
-      expect(result.warnings).toHaveLength(1);
-    }
+    expect(result.warnings[0]).toContain("kounoti(2 件)");
+    expect(result.warnings[0]).toContain("kimatata(1 件)");
   });
 
   it("出した人が分からない時(手元)は、確かめない", () => {
-    expect(
-      checkOwnership({ author: undefined, branch: "x", changedFiles: [other] }).errors,
-    ).toHaveLength(0);
+    const result = checkOwnership({ author: undefined, changedFiles: [other] });
+    expect(result).toEqual({ errors: [], warnings: [] });
   });
 });
