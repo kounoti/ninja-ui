@@ -4,7 +4,7 @@
 //
 //   - packages/labs/src/<ユーザー名>/<種類>-<案>/ に index.ts と meta.json がある
 //   - meta.json に kind と aim が書いてある(雛形の仮の文のままではない)
-//   - プルリクエストでは、出した人のフォルダの外の試作を触っていない(CI の時だけ)
+//   - プルリクエストで、出した人のフォルダの外の試作を触っていたら知らせる(CI の時だけ。止めない)
 
 import { execFileSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
@@ -54,7 +54,7 @@ for (const user of dirs(LABS_SRC)) {
   }
 }
 
-// プルリクエストの時だけ、変えたファイルの持ち主を確かめる。
+// プルリクエストの時だけ、変えたファイルの持ち主を見て、他の人の試作なら知らせる。
 // CI では HEAD が「向き先に入れた結果」のコミットなので、1 つ目の親との差が、その PR の変更になる。
 const author = process.env.LABS_PR_AUTHOR;
 if (author) {
@@ -64,7 +64,7 @@ if (author) {
   })
     .split("\n")
     .filter(Boolean);
-  const result = checkOwnership({ author, branch: process.env.LABS_PR_BRANCH, changedFiles });
+  const result = checkOwnership({ author, changedFiles });
   for (const message of result.errors) report("error", "packages/labs/src", message);
   for (const message of result.warnings) report("warning", "packages/labs/src", message);
 }

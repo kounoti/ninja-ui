@@ -103,12 +103,12 @@ export function checkLab({ user, dir, hasIndex, metaText, notesText }) {
 }
 
 /**
- * プルリクエストが、出した人のフォルダの外の試作を触っていないか。
+ * プルリクエストが、出した人のフォルダの外の試作を触っているかを知らせる。
  *
- * 確認環境や道具の作業(chore/、core/ のブランチ)は、全員の試作をまとめて直すことがあるので、
- * 知らせるだけにする。それ以外(試作のプルリクエスト)では止める。
+ * 止めはしない。他の人の部品に見た目違いを足すなど、触ってよい場面があるため。
+ * 持ち主が気づけるように、知らせだけを出す。
  */
-export function checkOwnership({ author, branch, changedFiles }) {
+export function checkOwnership({ author, changedFiles }) {
   const errors = [];
   const warnings = [];
   if (!author) return { errors, warnings };
@@ -122,12 +122,6 @@ export function checkOwnership({ author, branch, changedFiles }) {
   if (others.size === 0) return { errors, warnings };
 
   const list = [...others].map(([user, count]) => `${user}(${count} 件)`).join("、");
-  if (/^(chore|core)\//.test(branch ?? "")) {
-    warnings.push(`他の人の試作を触っています: ${list}。プルリクエストで一声かけてください`);
-  } else {
-    errors.push(
-      `他の人の試作を触っています: ${list}。試作のプルリクエストでは、自分のフォルダ(packages/labs/src/${author}/)の中だけを触ります`,
-    );
-  }
+  warnings.push(`他の人の試作を触っています: ${list}。プルリクエストで一声かけてください`);
   return { errors, warnings };
 }

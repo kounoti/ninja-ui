@@ -31,5 +31,4 @@ jobs:
         env:
           # 試作の持ち主の確認(tools/check-labs.mjs)に渡す。プルリクエストの時だけ値が入る
           LABS_PR_AUTHOR: ${{ github.event.pull_request.user.login }}
-          LABS_PR_BRANCH: ${{ github.head_ref }}
       - run: pnpm build
