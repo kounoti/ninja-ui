@@ -4,7 +4,7 @@ body {
   padding: 20px;
   background: #f6f4ef;
   color: #23292c;
-  font-family: system-ui, -apple-system, "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif;
+  font-family: system-ui, "Noto Sans JP", sans-serif;
   line-height: 1.6;
 }
 
@@ -58,6 +58,11 @@ body {
   grid-template-rows: auto auto;
 }
 
+.card.has-examples {
+  grid-column: 1 / -1;
+  grid-template-rows: auto auto auto;
+}
+
 .variant-count {
   display: inline-block;
   padding: 0 0.6em;
@@ -90,6 +95,31 @@ body {
 
 .variant figcaption span {
   color: #5d696f;
+}
+
+.examples {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(128px, 1fr));
+  gap: 12px;
+}
+
+.example {
+  display: grid;
+  grid-template-rows: 1fr auto;
+  gap: 6px;
+  min-inline-size: 0;
+  margin: 0;
+}
+
+.example .stage {
+  min-block-size: 112px;
+  padding: 16px 8px;
+}
+
+.example figcaption {
+  overflow-wrap: anywhere;
+  text-align: center;
+  font-size: 0.8125rem;
 }
 
 .empty {

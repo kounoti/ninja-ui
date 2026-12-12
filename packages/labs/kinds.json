@@ -224,5 +224,13 @@
     "replaces": "aside.drawer",
     "mode": "wrap",
     "sample": "<aside hidden style=\"position:fixed;top:0;right:0;bottom:0;z-index:20;width:min(86vw,300px);padding:20px;background:#fff;color:#222;border-left:1px solid #999\"><p>歩きやすい靴でお越しください。</p><button type=\"button\" data-close style=\"padding:8px 14px;font:inherit\">閉じる</button></aside>"
+  },
+  {
+    "kind": "avatar",
+    "label": "アバター",
+    "about": "写真を円形に見せ、写真がない時は名前から手裏剣の色と刃の形を決めて表示する部品。",
+    "where": "投稿者名やプロフィールの横",
+    "replaces": null,
+    "sample": "里の案内人"
   }
 ]

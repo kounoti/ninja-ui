@@ -1,4 +1,5 @@
-import { defineLab, findLab, type Lab, labsByKind } from "@ninja-ui/labs/registry";
+import type { Lab } from "@ninja-ui/labs/registry";
+import { defineLab, findLab, labsByKind } from "@ninja-ui/labs/registry";
 import compareCss from "./compare.css?inline";
 import { sampleFor } from "./samples";
 import { splitPick } from "./state";
@@ -31,7 +32,9 @@ function report(applied: { key: string; selector: string; count: number }[]) {
 
 async function renderSite(picks: string[]): Promise<void> {
   const response = await fetch(BEFORE_URL);
-  const source = new DOMParser().parseFromString(await response.text(), "text/html");
+  const html = await response.text();
+  const parser = new DOMParser();
+  const source = parser.parseFromString(html, "text/html");
   const base = new URL(BEFORE_URL, location.href);
 
   // 相対の URL を、ビフォーのページの場所から見た絶対の URL に直す。
@@ -56,9 +59,10 @@ async function renderSite(picks: string[]): Promise<void> {
   const scripts = Array.from(source.body.querySelectorAll("script"));
   for (const script of scripts) script.remove();
   document.body.className = source.body.className;
-  document.body.replaceChildren(
-    ...Array.from(source.body.childNodes).map((node) => document.importNode(node, true)),
+  const bodyNodes = Array.from(source.body.childNodes).map((node) =>
+    document.importNode(node, true),
   );
+  document.body.replaceChildren(...bodyNodes);
 
   // ページ自身のスクリプトを先に動かす。実際のサイトでも、部品は後から載る。
   // DOMParser で読んだ script は実行されないので、作り直して差し込む。
@@ -131,8 +135,27 @@ async function renderCompare(kind: string | null): Promise<void> {
     aim.textContent = lab.meta.aim ?? "(ねらいは未記入)";
     head.append(name, aim);
 
+    if (lab.meta.examples?.length) {
+      card.classList.add("has-examples");
+      const row = document.createElement("div");
+      row.className = "examples";
+      for (const example of lab.meta.examples) {
+        const item = document.createElement("figure");
+        item.className = "example";
+        const caption = document.createElement("figcaption");
+        caption.textContent = example.label;
+        const stage = stageFor({ lab, variant: null, sample: example.sample });
+        item.append(stage, caption);
+        row.append(item);
+      }
+      card.append(head, row, tagLine(lab, null));
+      list.append(card);
+      continue;
+    }
+
     if (lab.variants.length === 0) {
-      card.append(head, stageFor(lab, null), tagLine(lab, null));
+      const stage = stageFor({ lab, variant: null });
+      card.append(head, stage, tagLine(lab, null));
       list.append(card);
       continue;
     }
@@ -159,7 +182,9 @@ async function renderCompare(kind: string | null): Promise<void> {
         note.textContent = variant.aim;
         caption.append(note);
       }
-      item.append(stageFor(lab, variant.name), caption, tagLine(lab, variant.name));
+      const stage = stageFor({ lab, variant: variant.name });
+      const tag = tagLine(lab, variant.name);
+      item.append(stage, caption, tag);
       row.append(item);
     });
     card.append(head, row);
@@ -168,19 +193,26 @@ async function renderCompare(kind: string | null): Promise<void> {
   document.body.append(list);
 }
 
-function stageFor(lab: Lab, variant: string | null): HTMLElement {
+interface StageOptions {
+  lab: Lab;
+  variant: string | null;
+  sample?: string;
+}
+
+function stageFor({ lab, variant, sample }: StageOptions): HTMLElement {
   const stage = document.createElement("div");
   stage.className = "stage";
   const el = document.createElement(lab.tag);
   if (variant) el.setAttribute("variant", variant);
   // 見本の中身は、案を作った本人が meta.json に書いた HTML。手元の確認環境だけで使う
-  el.innerHTML = sampleFor(lab);
+  el.innerHTML = sample ?? sampleFor(lab);
   stage.append(el);
   return stage;
 }
 
 function tagLine(lab: Lab, variant: string | null): HTMLElement {
   const tag = document.createElement("code");
-  tag.textContent = variant ? `<${lab.tag} variant="${variant}">` : `<${lab.tag}>`;
+  const variantAttribute = variant ? ` variant="${variant}"` : "";
+  tag.textContent = `<${lab.tag}${variantAttribute}>`;
   return tag;
 }
