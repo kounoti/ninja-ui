@@ -572,206 +572,20 @@ labs-kounoti-loader-shuriken {
   opacity: 0.7;
 }
 
-:is(.cmd, .nav button, .nin, .bow, .chips button, .kinds button, .hurry):focus-visible {
+:is(.cmd, .nav button, .bow, .chips button, .kinds button, .hurry):focus-visible {
   outline: 2px solid var(--ac);
   outline-offset: 3px;
 }
 
-/* 忍者。画面の端から顔を出す */
+/* 忍者。部品(kakure-ninja)を舞台いっぱいに重ね、端の内側から顔を出させる。忍者の他は、下の物を押せる */
 .nin {
-  --pos: 50%;
-  /* 頭のてっぺんが、いつも画面の内側を向くように回す。鉢巻が隠れない */
-  --turn: 0deg;
-  rotate: var(--turn);
   position: absolute;
-  inline-size: 46px;
-  block-size: 46px;
-  padding: 0;
-  border: 2px solid var(--fg);
-  border-radius: 50%;
-  background: #17100a;
+  inset: 0;
   z-index: 5;
-  cursor: pointer;
-  transition: translate 0.45s cubic-bezier(0.3, 1.4, 0.5, 1);
+  pointer-events: none;
 }
 .nin[hidden] {
   display: none;
-}
-.nin::before {
-  content: "";
-  position: absolute;
-  inset: 12px 3px auto;
-  block-size: 12px;
-  border-radius: 6px;
-  background: #f3d9b8;
-}
-.nin::after {
-  content: "";
-  position: absolute;
-  inset-inline-start: 11px;
-  inset-block-start: 16px;
-  inline-size: 4px;
-  block-size: 4px;
-  border-radius: 50%;
-  background: #17100a;
-  box-shadow: 12px 0 0 #17100a;
-}
-/*
- * 位ごとの見た目。下忍の形はそのままに、位が上がるごとに、身に着ける物を足す。
- * 中忍 = 朱の鉢巻。上忍 = 鉢巻に銀の額当てと、背中の刀。目は、丸 → 浅く切った目 → 鋭い目。
- */
-.nin :is(.cap, .tails, .plate, .back) {
-  display: none;
-  position: absolute;
-}
-.nin[data-rank="chunin"] :is(.cap, .tails),
-.nin[data-rank="jonin"] :is(.cap, .tails, .plate, .back) {
-  display: block;
-}
-/* 鉢巻。頭の丸みの中に収める */
-.nin .cap {
-  inset: 0;
-  overflow: hidden;
-  border-radius: 50%;
-}
-.nin .band {
-  position: absolute;
-  inset: 3px 0 auto;
-  block-size: 5px;
-  background: var(--shu);
-}
-/* 結び目のたれ。頭の後ろに 2 本 */
-.nin .tails {
-  inset-inline-end: -9px;
-  inset-block-start: 4px;
-  inline-size: 12px;
-  block-size: 4px;
-  border-radius: 2px;
-  background: var(--shu);
-  rotate: 24deg;
-  transform-origin: 0 50%;
-}
-.nin .tails::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: 2px;
-  background: inherit;
-  rotate: 26deg;
-  transform-origin: 0 50%;
-}
-/* 中忍の目。内側の上を、浅く斜めに切る */
-.nin[data-rank="chunin"]::after {
-  inset-inline-start: 10px;
-  inset-block-start: 15px;
-  inline-size: 18px;
-  block-size: 6px;
-  border-radius: 0;
-  background:
-    radial-gradient(circle at 3px 50%, #17100a 2.4px, transparent 2.7px),
-    radial-gradient(circle at 15px 50%, #17100a 2.4px, transparent 2.7px);
-  box-shadow: none;
-  clip-path: polygon(0 0, 50% 55%, 100% 0, 100% 100%, 0 100%);
-}
-/* 鋭い目。内側の上を斜めに切る */
-.nin[data-rank="jonin"]::after {
-  inset-inline-start: 8px;
-  inset-block-start: 14.5px;
-  inline-size: 20px;
-  block-size: 7px;
-  border-radius: 0;
-  background:
-    radial-gradient(circle at 3.5px 50%, #17100a 3.2px, transparent 3.5px),
-    radial-gradient(circle at 16.5px 50%, #17100a 3.2px, transparent 3.5px);
-  box-shadow: none;
-  clip-path: polygon(0 0, 50% 62%, 100% 0, 100% 100%, 0 100%);
-}
-/* 額当て */
-.nin .plate {
-  inset-inline-start: 9.5px;
-  inset-block-start: 1.5px;
-  inline-size: 15px;
-  block-size: 8px;
-  border: 1.5px solid #17100a;
-  border-radius: 2.5px;
-  background: linear-gradient(#f4f6f7, #b9c2c9);
-}
-/*
- * 背中の刀。柄が、頭の後ろから肩の上へ斜めにのぞく。
- * 頭の丸の内側は切り抜いて、頭の前には出さない。
- */
-.nin .back {
-  inset: -18px;
-  pointer-events: none;
-  -webkit-mask-image: radial-gradient(circle at 50% 50%, #0000 22.5px, #000 23px);
-  mask-image: radial-gradient(circle at 50% 50%, #0000 22.5px, #000 23px);
-}
-.nin .hilt {
-  position: absolute;
-  border: 1.5px solid #17100a;
-  rotate: -34deg;
-  inset-inline-start: 17px;
-  inset-block-start: 2.5px;
-  inline-size: 7px;
-  block-size: 18px;
-  border-radius: 2px;
-  background:
-    repeating-linear-gradient(45deg, #0000 0 2.5px, #17100a 2.5px 3.5px),
-    repeating-linear-gradient(-45deg, #0000 0 2.5px, #17100a 2.5px 3.5px), var(--shu);
-}
-/* 鍔 */
-.nin .hilt::after {
-  content: "";
-  position: absolute;
-  inset-inline: -4px;
-  inset-block-end: -4px;
-  block-size: 4px;
-  border: 1.5px solid #17100a;
-  border-radius: 2px;
-  background: #a9896a;
-}
-/* 上忍は、出入りが速い */
-.nin[data-rank="jonin"] {
-  transition-duration: 0.28s;
-}
-/* 隠れている間は、頭の上に出る物(刀の柄)まで画面の外へ出す */
-.nin.top {
-  --turn: 180deg;
-  inset-inline-start: var(--pos);
-  inset-block-start: 0;
-  translate: 0 -150%;
-}
-.nin.top.out {
-  translate: 0 -42%;
-}
-.nin.right {
-  --turn: -90deg;
-  inset-inline-end: 0;
-  inset-block-start: var(--pos);
-  translate: 150% 0;
-}
-.nin.right.out {
-  translate: 42% 0;
-}
-.nin.bottom {
-  inset-inline-start: var(--pos);
-  inset-block-end: 0;
-  translate: 0 150%;
-}
-.nin.bottom.out {
-  translate: 0 40%;
-}
-.nin.left {
-  --turn: 90deg;
-  inset-inline-start: 0;
-  inset-block-start: var(--pos);
-  translate: -150% 0;
-}
-.nin.left.out {
-  translate: -42% 0;
-}
-.nin.out {
-  animation: wiggle 1.6s ease-in-out 0.6s infinite;
 }
 
 .key {
@@ -1152,11 +966,6 @@ labs-kounoti-loader-shuriken {
 @media (prefers-reduced-motion: reduce) {
   .fusuma {
     display: none;
-  }
-  .nin,
-  .nin.out {
-    transition: none;
-    animation: none;
   }
   .key.on {
     opacity: 1;
