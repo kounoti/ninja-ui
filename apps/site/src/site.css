@@ -539,6 +539,13 @@ labs-kounoti-loader-shuriken {
   --ninja-paper: var(--bg);
 }
 
+.iwai {
+  position: absolute;
+  inset: 0;
+  z-index: 9;
+  pointer-events: none;
+}
+
 .fx {
   position: absolute;
   inset: 0;
