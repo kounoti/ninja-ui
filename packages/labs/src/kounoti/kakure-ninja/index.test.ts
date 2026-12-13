@@ -1,5 +1,5 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import KakureNinja, { parseSpots, pickRank, sizeFor } from "./index";
+import KakureNinja, { awayFrom, parseSpots, pickRank, sizeFor } from "./index";
 
 const TAG = "test-kakure-ninja";
 
@@ -437,5 +437,57 @@ describe("kakure-ninja", () => {
     el.setAttribute("place", "outside");
     expect(frame?.style.inset).toBe("12px 84px 28px 16px");
     expect(frame?.style.borderRadius).toBe("");
+  });
+
+  it("変わり身の後は、逃げた場所とは違う所から出る。場所が 1 つなら、同じ縁の離れた位置に出る", () => {
+    const el = mount(`<${TAG} rank="jonin" spots="top 50%"><p>中身</p></${TAG}>`, 0);
+    const pos = () => ninja(el).closest<HTMLElement>(".hole")?.style.getPropertyValue("--pos");
+    const smoke = () =>
+      el.shadowRoot?.querySelector<HTMLElement>(".fx")?.style.getPropertyValue("--pos");
+    vi.advanceTimersByTime(900);
+    expect(pos()).toBe("50%");
+
+    ninja(el).click();
+    expect(smoke()).toBe("50%");
+    vi.advanceTimersByTime(1200);
+    expect(ninja(el).classList.contains("out")).toBe(true);
+    expect(pos()).toBe("85%");
+
+    ninja(el).click();
+    expect(smoke()).toBe("85%");
+    vi.advanceTimersByTime(1200);
+    expect(pos()).toBe("50%");
+  });
+
+  it("他の縁が短くて飛ばされても、逃げた場所へは戻らない", () => {
+    const el = mount(
+      `<${TAG} rank="jonin" spots="top 50%, left 50%"><button>送信</button></${TAG}>`,
+      0,
+    );
+    const target = el.firstElementChild as HTMLElement;
+    Object.defineProperties(target, {
+      offsetParent: { get: () => el },
+      offsetWidth: { get: () => 120 },
+      offsetHeight: { get: () => 24 },
+      offsetLeft: { get: () => 0 },
+      offsetTop: { get: () => 0 },
+    });
+    el.reset();
+    vi.advanceTimersByTime(900);
+    ninja(el).click();
+    vi.advanceTimersByTime(1200);
+    const hole = ninja(el).closest<HTMLElement>(".hole");
+    expect(hole?.classList.contains("top")).toBe(true);
+    expect(hole?.style.getPropertyValue("--pos")).toBe("85%");
+  });
+});
+
+describe("awayFrom", () => {
+  it("同じ縁の、離れた位置を返す", () => {
+    expect(awayFrom("50%")).toBe("85%");
+    expect(awayFrom("25%")).toBe("75%");
+    expect(awayFrom("0%")).toBe("75%");
+    expect(awayFrom("80%")).toBe("25%");
+    expect(awayFrom("100%")).toBe("25%");
   });
 });

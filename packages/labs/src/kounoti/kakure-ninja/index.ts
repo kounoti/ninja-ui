@@ -4,7 +4,8 @@ import { prefersReducedMotion } from "@ninja-ui/core/shared/a11y";
  * 隠れ忍者(仮の案)。
  *
  * 包んだ物(カードなど)の陰に忍者が隠れていて、縁から顔を出す。
- * 押すと、位ごとの確率で変わり身を使って逃げ、別の縁から顔を出す。逃げなかった時に、見つけた事になる。
+ * 押すと、位ごとの確率で変わり身を使って逃げ、別の場所から顔を出す
+ * (隠れ場所が 1 つしか無い時は、同じ縁の離れた位置から出る)。逃げなかった時に、見つけた事になる。
  * 中身はそのまま表示する。忍者は中身の後ろに居るので、中身の操作は邪魔しない。
  *
  * 位は 3 つ。位ごとに「出る割合」と「変わり身の確率」を持つ。
@@ -139,6 +140,12 @@ export function parseSpots(text: string | null): Spot[] {
     ]);
   }
   return spots.length > 0 ? spots : DEFAULT_SPOTS;
+}
+
+/** 同じ縁の上で、position("50%" など)から離れた位置を返す。少なくとも、縁の 1/4 は離す */
+export function awayFrom(position: string): string {
+  const at = Number.parseFloat(position);
+  return `${at <= 50 ? Math.max(at + 35, 75) : Math.min(at - 35, 25)}%`;
 }
 
 const template = document.createElement("template");
@@ -558,6 +565,10 @@ export default class KakureNinja extends HTMLElement {
   #rank: Rank = "genin";
   #spots: Spot[] = DEFAULT_SPOTS;
   #at = 0;
+  /** 今、忍者が居る場所 */
+  #here: Spot = DEFAULT_SPOTS[0] as Spot;
+  /** 変わり身で逃げてきた場所。次は、ここを避けて出る */
+  #from: Spot | undefined;
   #dodges = 0;
 
   constructor() {
@@ -763,6 +774,7 @@ export default class KakureNinja extends HTMLElement {
     this.#dodges = 0;
     this.#hadFocus = false;
     this.#waiting = undefined;
+    this.#from = undefined;
     this.removeAttribute("found");
     this.setAttribute("showing", this.#rank);
     this.#nin.setAttribute("aria-label", `隠れている${RANKS[this.#rank].label}`);
@@ -788,7 +800,25 @@ export default class KakureNinja extends HTMLElement {
       px = this.#sizeAt((this.#spots[at] as Spot)[0]);
       if (px !== null) this.#at = at;
     }
-    const [edge, position] = this.#spots[this.#at % count] as Spot;
+    let [edge, position] = this.#spots[this.#at % count] as Spot;
+    const from = this.#from;
+    if (from && from[0] === edge && from[1] === position) {
+      // 逃げた場所へは戻らない。他に出られる場所があれば、そこへ。無ければ、同じ縁の離れた位置へ
+      let found = false;
+      for (let skip = 1; skip < count && !found; skip++) {
+        const at = (this.#at + skip) % count;
+        const [otherEdge, otherPosition] = this.#spots[at] as Spot;
+        const size = this.#sizeAt(otherEdge);
+        if (size === null || (otherEdge === edge && otherPosition === position)) continue;
+        found = true;
+        this.#at = at;
+        px = size;
+        edge = otherEdge;
+        position = otherPosition;
+      }
+      if (!found) position = awayFrom(position);
+    }
+    this.#here = [edge, position];
     this.#nin.hidden = false;
     this.#seat.style.transition = "none";
     this.#nin.classList.remove("out");
@@ -807,6 +837,7 @@ export default class KakureNinja extends HTMLElement {
       this.#hole.classList.add("show");
       if (this.#hadFocus && this.#focusFree()) this.#nin.focus({ preventScroll: true });
       this.#hadFocus = false;
+      this.#from = undefined;
       this.#emit("peek");
       if (info.stayMs === 0 || prefersReducedMotion()) return;
       this.#timer = setTimeout(() => {
@@ -836,12 +867,13 @@ export default class KakureNinja extends HTMLElement {
     if (!this.#nin.classList.contains("out")) return;
     clearTimeout(this.#timer);
     const info = RANKS[this.#rank];
-    const spot = this.#spots[this.#at % this.#spots.length] as Spot;
+    const spot = this.#here;
     this.#hadFocus = this.shadowRoot?.activeElement === this.#nin;
     this.#hide();
 
     if (this.#dodges < info.maxDodges && this.random() < info.dodge) {
       this.#dodges++;
+      this.#from = spot;
       this.#show("kawarimi", spot, "変わり身!");
       this.#emit("kawarimi");
       this.#move();
