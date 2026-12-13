@@ -2,7 +2,7 @@
  * 舞台の上に重ねる絵(canvas)。
  *
  * 部品が担わない仕掛けを描く。部屋ごとに漂う物(木の葉、墨の雫、蛍、雨、金の埃)、
- * 投げた手裏剣、墨のしぶきと染み、桜吹雪と小判、秘伝の墨龍、
+ * 墨のしぶきと染み、桜吹雪、秘伝の墨龍、
  * 夜空と花火、部屋を替える時の墨の刷毛。
  * 描く物が無くなったら、描き直しを止める。
  */
@@ -12,8 +12,6 @@ const SOOT = "#17100a";
 const LIGHT = "#f7f2e9";
 const SHU = "#c7483b";
 const GOLD = "#e0b860";
-/** 小判の縁と、刻みの線 */
-const KOBAN_EDGE = "#8a5a16";
 
 /** 手裏剣が飛んで刺さるまでの秒 */
 /** 墨の刷毛が横切る秒 */
@@ -68,21 +66,6 @@ interface Petal {
   life: number;
   size: number;
 }
-interface Coin {
-  kind: "coin";
-  x: number;
-  y: number;
-  vx: number;
-  vy: number;
-  /** 傾きと、その回る速さ */
-  turn: number;
-  spin: number;
-  /** 裏返る動きの、始まりの位置 */
-  phase: number;
-  age: number;
-  life: number;
-  size: number;
-}
 interface Word {
   kind: "word";
   x: number;
@@ -91,7 +74,7 @@ interface Word {
   life: number;
   text: string;
 }
-type Particle = Dot | Petal | Coin | Word;
+type Particle = Dot | Petal | Word;
 
 /** 漂う物の 1 つ。x は幅に対する割合、y は上からの px、fall は 1 秒に落ちる px(負なら上る) */
 interface Mote {
@@ -138,7 +121,7 @@ export interface Fx {
   wipe(): void;
   /** 浮かんで消える字 */
   word(x: number, y: number, text: string): void;
-  /** 桜吹雪と小判 */
+  /** 桜吹雪 */
   party(): void;
   /** 秘伝の墨龍。画面の真ん中から現れ、8 の字に泳いで戻る。泳いでいる間に呼ぶと、何もせず false を返す */
   dragon(onDone?: () => void): boolean;
@@ -465,34 +448,6 @@ export function createFx(canvas: HTMLCanvasElement, stage: HTMLElement): Fx {
     c.globalAlpha = 1;
   }
 
-  /** 小判。縦に長い楕円に、横の刻みを入れる。flip は、裏返る途中の幅(0〜1) */
-  function drawKoban(c: CanvasRenderingContext2D, size: number, flip: number): void {
-    const w = Math.max(1.2, size * 0.62 * flip);
-    c.fillStyle = KOBAN_EDGE;
-    c.beginPath();
-    c.ellipse(0, 0, w + 1.6, size + 1.6, 0, 0, 7);
-    c.fill();
-    c.fillStyle = GOLD;
-    c.beginPath();
-    c.ellipse(0, 0, w, size, 0, 0, 7);
-    c.fill();
-    if (flip < 0.45) return;
-    c.strokeStyle = KOBAN_EDGE;
-    c.lineWidth = 1;
-    c.lineCap = "round";
-    for (const y of [-0.5, -0.25, 0.25, 0.5]) {
-      const half = w * 0.55 * Math.sqrt(1 - y * y);
-      c.beginPath();
-      c.moveTo(-half, y * size);
-      c.lineTo(half, y * size);
-      c.stroke();
-    }
-    c.fillStyle = "#fff3c4";
-    c.beginPath();
-    c.ellipse(-w * 0.3, -size * 0.62, w * 0.22, size * 0.12, -0.5, 0, 7);
-    c.fill();
-  }
-
   function drawParticle(c: CanvasRenderingContext2D, p: Particle, dt: number): void {
     const u = p.age / p.life;
     switch (p.kind) {
@@ -518,26 +473,6 @@ export function createFx(canvas: HTMLCanvasElement, stage: HTMLElement): Fx {
         c.beginPath();
         c.ellipse(0, 0, p.size, p.size * 0.55, 0, 0, 7);
         c.fill();
-        c.restore();
-        break;
-      }
-      case "coin": {
-        const floor = height - FLOOR;
-        p.vy += 1100 * dt;
-        p.x += p.vx * dt;
-        p.y += p.vy * dt;
-        p.turn += p.spin * dt;
-        if (p.y > floor) {
-          p.y = floor;
-          p.vy *= -0.45;
-          p.vx *= 0.7;
-          p.spin *= 0.5;
-        }
-        c.globalAlpha = u > 0.85 ? (1 - u) / 0.15 : 1;
-        c.save();
-        c.translate(p.x, p.y);
-        c.rotate(p.turn);
-        drawKoban(c, p.size, Math.abs(Math.cos(p.age * 7 + p.phase)));
         c.restore();
         break;
       }
@@ -700,41 +635,6 @@ export function createFx(canvas: HTMLCanvasElement, stage: HTMLElement): Fx {
           age: 0,
           life: random(3.5, 5.5),
           size: random(5, 9),
-        });
-      }
-      // 小判。上で弾けて散り、後から、上の端からも降る
-      const burstX = width / 2;
-      const burstY = 84;
-      for (let i = 0; i < 16; i++) {
-        const angle = random(0, 6.28);
-        const speed = random(160, 420);
-        particles.push({
-          kind: "dot",
-          x: burstX,
-          y: burstY,
-          vx: Math.cos(angle) * speed,
-          vy: Math.sin(angle) * speed,
-          gravity: 500,
-          age: 0,
-          life: random(0.35, 0.6),
-          size: random(1.8, 3.4),
-          color: GOLD,
-        });
-      }
-      for (let i = 0; i < 46; i++) {
-        const burst = i < 28;
-        particles.push({
-          kind: "coin",
-          x: burst ? burstX + random(-24, 24) : random(0.06, 0.94) * width,
-          y: burst ? burstY : random(-420, -30),
-          vx: burst ? random(-0.55, 0.55) * width : random(-30, 30),
-          vy: burst ? random(-460, 40) : random(0, 160),
-          turn: random(-0.5, 0.5),
-          spin: random(-4, 4),
-          phase: random(0, 6.28),
-          age: 0,
-          life: random(3.4, 4.8),
-          size: random(10, 14),
         });
       }
       kick();

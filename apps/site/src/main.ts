@@ -89,8 +89,11 @@ const PARTS = [
   "kounoti/progress-tsunawatari",
   "kounoti/kakure-ninja",
   "kounoti/nageru-shuriken",
+  "kounoti/iwai-koban",
 ];
 
+/** 小判が弾ける高さ。鍵の札のすぐ下 */
+const KOBAN_Y = 84;
 /** 刷毛が通り過ぎた後、次の操作を受け付けるまで */
 const SETTLE_MS = 150;
 /** 玄関で、導火線が燃え始めるまで */
@@ -175,6 +178,7 @@ const count = need<HTMLElement>("count");
 const nin = need<HTMLElement & { reset(): void }>("nin");
 const stars = need<HTMLElement & { throwAt?: (x: number, y: number) => void }>("stars");
 const key = need<HTMLElement>("key");
+const iwai = need<HTMLElement & { fire?: (x?: number, y?: number) => void }>("iwai");
 const fuse = need<HTMLElement>("fuse");
 const wall = need<HTMLButtonElement>("wall");
 const seal = need<HTMLElement>("seal");
@@ -253,6 +257,7 @@ function catchNinja(): void {
       key.textContent = "隠し部屋の鍵を手に入れた。玄関の壁が怪しい";
       replay(key, "on");
       fx.party();
+      if (!motion.matches) iwai.fire?.(stage.clientWidth / 2, KOBAN_Y);
       markSuspicious();
     }, 350);
   }
