@@ -1,0 +1,6 @@
+{
+  "author": "kounoti",
+  "kind": "iwai",
+  "aim": "何かを達成した時に、小判が弾けて散り、上からも降る",
+  "sample": "<article style=\"box-sizing:border-box;display:grid;place-items:center;inline-size:16rem;block-size:14rem;border:2px solid #17161c;border-radius:10px;background:#fffaf0;color:#17161c\"><button type=\"button\" style=\"padding:10px 18px;border:2px solid #17161c;border-radius:8px;background:#17161c;color:#fffaf0;font:inherit;font-weight:700;cursor:pointer\">任務完了</button></article>"
+}
