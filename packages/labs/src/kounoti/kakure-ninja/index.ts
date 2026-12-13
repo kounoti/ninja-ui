@@ -40,8 +40,8 @@ import { prefersReducedMotion } from "@ninja-ui/core/shared/a11y";
  * 外から変えられる所: `--ninja-vermilion`(鉢巻の色)、`--ninja-ink`(墨の色)、`--ninja-paper`(紙の色)、
  * `--ninja-peek`(縁の外へ出る長さ。m の時の値で、既定は 26px。大きさに比例する)、part: `ninja`、`word`(出る文字)
  *
- * 左右の縁では、立ったまま横から覗く。位の目印(上忍の刀、中忍の鉢巻のたれ)が見える側に来るよう、
- * 左右を反転する。
+ * 左右の縁では、立ったまま横から覗く。どの位も、覗いている方向を向く(右を向く時は、左右を反転する)。
+ * 鉢巻の結び目は頭の後ろ(壁の側)に、上忍の刀の柄は向いている側の肩の上に来る。
  *
  * 忍者は、包んだ最初の要素の縁に付く。縁の外だけが見える枠の中を滑るので、
  * 中身の大きさや背景には頼らない。
@@ -192,16 +192,15 @@ template.innerHTML = `
   .hole.left { right: 100%; }
   .hole.right { left: 100%; }
   /*
-   * 左右の縁では、位の目印が見えている側に来るよう、左右を反転する。
-   * 上忍の目印は刀の柄(左上)、中忍の目印は鉢巻のたれ(右)。
+   * 左右の縁では、覗いている方向を向かせる。絵は、左を向いた顔(目と額当てが左寄り、
+   * 刀の柄が左の肩の上、鉢巻の結び目が右 = 頭の後ろ)なので、右の半分が見える時だけ、左右を反転する。
    * 外側では縁と同じ側の半分が、内側では縁と逆の側の半分が見える。
+   * どの位も同じ決まりなので、結び目はいつも壁の側、刀の柄はいつも向いている側に来る。
+   * 目は、少し外へ寄せて、両目が壁で欠けないようにする。
    */
-  :host([showing="jonin"]) .hole.right,
-  :host([showing="jonin"]) .inside .hole.left,
-  :host([showing="chunin"]) .hole.left,
-  :host([showing="chunin"]) .inside .hole.right { --flip: -1; }
-  :host([showing="jonin"]) .inside .hole.right,
-  :host([showing="chunin"]) .inside .hole.left { --flip: 1; }
+  .hole.right, .inside .hole.left { --flip: -1; }
+  .inside .hole.right { --flip: 1; }
+  .hole.left, .hole.right { --look: -3px; }
   /* 内側に出す時は、穴を縁の内側に開く。箱の外へは、何も出さない */
   .frame.inside { overflow: hidden; }
   .inside .hole.top { bottom: auto; top: 0; --turn: 180deg; }
@@ -291,6 +290,7 @@ template.innerHTML = `
     border-radius: 50%;
     background: var(--dark);
     box-shadow: 12px 0 0 var(--dark);
+    translate: var(--look, 0px) 0;
   }
   /*
    * 位ごとの見た目。下忍の形はそのままに、位が上がるごとに、身に着ける物を足す。
