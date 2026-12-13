@@ -126,6 +126,17 @@ describe("iwai-koban", () => {
     expect(el.running).toBe(true);
   });
 
+  it("キーボードなどで押した時は、位置が無いので、押した物の真ん中で祝う", () => {
+    const el = mount(`<${TAG}><button>任務完了</button></${TAG}>`);
+    const button = el.firstElementChild as HTMLElement;
+    el.getBoundingClientRect = () => new DOMRect(100, 400, 300, 200);
+    button.getBoundingClientRect = () => new DOMRect(200, 500, 100, 40);
+    const fire = vi.spyOn(el, "fire");
+
+    button.click();
+    expect(fire).toHaveBeenCalledWith(150, 120);
+  });
+
   it("stop() で、すぐに止まる。done は出さない", () => {
     const el = mount(`<${TAG}></${TAG}>`);
     const done = vi.fn();

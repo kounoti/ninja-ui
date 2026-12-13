@@ -158,6 +158,18 @@ describe("nageru-shuriken", () => {
     expect(stars(el)).toHaveLength(1);
   });
 
+  it("always の時に、キーボードなどで押すと、位置が無いので、押した物の真ん中に刺さる", () => {
+    const el = mount(`<${TAG} always><button>押す</button></${TAG}>`);
+    const button = el.firstElementChild as HTMLElement;
+    el.getBoundingClientRect = () => new DOMRect(100, 50, 300, 200);
+    button.getBoundingClientRect = () => new DOMRect(200, 100, 100, 40);
+    const thrown = vi.fn();
+    el.addEventListener("throw", thrown);
+
+    button.click();
+    expect(thrown.mock.calls[0]?.[0].detail).toEqual({ x: 150, y: 70 });
+  });
+
   it("disabled の間は、投げない", () => {
     const el = mount(`<${TAG} disabled><p>的</p></${TAG}>`);
     click(el);

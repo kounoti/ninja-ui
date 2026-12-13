@@ -153,6 +153,17 @@ function drawKoban(c: CanvasRenderingContext2D, size: number, flip: number, colo
   c.fill();
 }
 
+/** 押した位置。キーボードなどで押した時は位置が無いので、押した物の真ん中にする */
+function pressPoint(event: MouseEvent): { x: number; y: number } {
+  const target = event.composedPath()[0];
+  const noPoint = event.detail === 0 && event.clientX === 0 && event.clientY === 0;
+  if (noPoint && target instanceof Element) {
+    const box = target.getBoundingClientRect();
+    return { x: box.left + box.width / 2, y: box.top + box.height / 2 };
+  }
+  return { x: event.clientX, y: event.clientY };
+}
+
 const template = document.createElement("template");
 template.innerHTML = `
 <style>
@@ -255,7 +266,8 @@ export default class IwaiKoban extends HTMLElement {
   #onClick = (event: MouseEvent): void => {
     if (this.hasAttribute("manual")) return;
     const box = this.getBoundingClientRect();
-    this.fire(event.clientX - box.left, event.clientY - box.top);
+    const point = pressPoint(event);
+    this.fire(point.x - box.left, point.y - box.top);
   };
 
   #tick = (time: number): void => {
