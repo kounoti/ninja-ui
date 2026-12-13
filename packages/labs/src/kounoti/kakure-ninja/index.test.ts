@@ -380,4 +380,33 @@ describe("kakure-ninja", () => {
     expect(again.hasAttribute("found")).toBe(false);
     expect(ninja(again).classList.contains("out")).toBe(true);
   });
+
+  it('place="inside" で、縁の内側に出す。切り替えても、やり直さない', () => {
+    const el = mount(`<${TAG} rank="jonin" place="inside"><p>中身</p></${TAG}>`);
+    const frame = el.shadowRoot?.querySelector(".frame");
+    expect(frame?.classList.contains("inside")).toBe(true);
+    vi.advanceTimersByTime(900);
+    expect(ninja(el).classList.contains("out")).toBe(true);
+
+    el.setAttribute("place", "outside");
+    expect(frame?.classList.contains("inside")).toBe(false);
+    expect(ninja(el).classList.contains("out")).toBe(true);
+    el.setAttribute("place", " Inside ");
+    expect(frame?.classList.contains("inside")).toBe(true);
+  });
+
+  it("内側なら、中身が空でも出る。外側へ切り替えると、引っ込んで待つ", () => {
+    const el = mount(`<${TAG} rank="genin" place="inside"></${TAG}>`);
+    vi.advanceTimersByTime(900);
+    expect(ninja(el).classList.contains("out")).toBe(true);
+
+    el.removeAttribute("place");
+    expect(ninja(el).classList.contains("out")).toBe(false);
+    vi.advanceTimersByTime(3000);
+    expect(ninja(el).classList.contains("out")).toBe(false);
+
+    el.setAttribute("place", "inside");
+    vi.advanceTimersByTime(1200);
+    expect(ninja(el).classList.contains("out")).toBe(true);
+  });
 });

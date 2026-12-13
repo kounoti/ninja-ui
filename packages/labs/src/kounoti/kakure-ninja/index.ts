@@ -25,6 +25,11 @@ import { prefersReducedMotion } from "@ninja-ui/core/shared/a11y";
  *   書かなければ、出る縁の長さに合わせて、m を上限に縮む。s より短い縁には出ない
  *   (どの縁も短ければ、s で出す)
  *
+ * - `place`: outside(既定。縁の外側に出る)/ inside(縁の内側に出る)。
+ *   inside は、箱の外へ何も出ない。代わりに、忍者が中身の手前に出て、その下の物は、出ている間は押せない。
+ *   中身が空でもよいので、画面に重ねて使える
+ *   (この部品に `position: fixed; inset: 0; pointer-events: none` を書く)
+ *
  * 見つけると、少しして、次の忍者が来る(位は決め直す)。`once` を書くと、来ない。
  * 見つかっている間は `found` 属性が付く。今の位は `showing` 属性に出る。
  * イベント: `peek`(顔を出した)、`kawarimi`(逃げた)、`found`(見つけた)。どれも `detail.rank` に位が入る。
@@ -38,7 +43,7 @@ import { prefersReducedMotion } from "@ninja-ui/core/shared/a11y";
  * 忍者は、包んだ最初の要素の縁に付く。縁の外だけが見える枠の中を滑るので、
  * 中身の大きさや背景には頼らない。
  *
- * 置く時の条件:
+ * 置く時の条件(2 つ目から後ろは、`place="outside"` の時):
  * - この部品は `display: block` の箱になる。文中の物や、flex / grid の子を包む時は、
  *   この部品の側に `display` や `flex` などを書く
  * - 縁の外に、空きが要る。忍者は縁の外へ 26px(上忍の刀は 40px)、文字は 52px ほど出て、
@@ -181,8 +186,14 @@ template.innerHTML = `
   .hole.left, .hole.right { top: var(--along); height: calc(var(--s) + 2 * var(--pad)); width: var(--deep); }
   .hole.top { bottom: 100%; }
   .hole.bottom { top: 100%; --turn: 180deg; }
-  .hole.left { right: 100%; --turn: -90deg; }
-  .hole.right { left: 100%; --turn: 90deg; }
+  .hole.left { right: 100%; }
+  .hole.right { left: 100%; }
+  /* 内側に出す時は、穴を縁の内側に開く。箱の外へは、何も出さない */
+  .frame.inside { overflow: hidden; }
+  .inside .hole.top { bottom: auto; top: 0; --turn: 180deg; }
+  .inside .hole.bottom { top: auto; bottom: 0; --turn: 0deg; }
+  .inside .hole.left { right: auto; left: 0; }
+  .inside .hole.right { left: auto; right: 0; }
 
   /* 忍者の居場所。穴の奥(縁の内側)に隠れていて、縁の外へ滑り出る。隠れる時は、刀の柄の分まで奥へ引く */
   .seat {
@@ -199,8 +210,20 @@ template.innerHTML = `
   .bottom.show .seat { translate: 0 calc(var(--out) - var(--s)); }
   .left.show .seat { translate: calc(var(--s) - var(--out)) 0; }
   .right.show .seat { translate: calc(var(--out) - var(--s)) 0; }
+  /* 内側では、縁の外に隠れていて、内へ滑り込む */
+  .inside .top .seat { bottom: auto; top: 0; translate: 0 calc(-1 * var(--s) - var(--pad)); }
+  .inside .bottom .seat { top: auto; bottom: 0; translate: 0 calc(var(--s) + var(--pad)); }
+  .inside .left .seat { right: auto; left: 0; translate: calc(-1 * var(--s) - var(--pad)) 0; }
+  .inside .right .seat { left: auto; right: 0; translate: calc(var(--s) + var(--pad)) 0; }
+  .inside .top.show .seat { translate: 0 calc(var(--out) - var(--s)); }
+  .inside .bottom.show .seat { translate: 0 calc(var(--s) - var(--out)); }
+  .inside .left.show .seat { translate: calc(var(--out) - var(--s)) 0; }
+  .inside .right.show .seat { translate: calc(var(--s) - var(--out)) 0; }
 
-  /* 忍者。居場所の真ん中に置き、大きさと向きを変える。頭のてっぺんが、いつも外を向く */
+  /*
+   * 忍者。居場所の真ん中に置き、大きさと向きを変える。
+   * 上下の縁では、頭のてっぺんから出る。左右の縁では、立ったまま横へ滑り、顔を半分だけ出す
+   */
   .nin {
     position: absolute;
     inset-block-start: calc(50% - var(--size) / 2);
@@ -386,6 +409,8 @@ template.innerHTML = `
   .fx.bottom { left: var(--along); bottom: 0; translate: 0 calc(-1 * var(--off)); }
   .fx.left { top: var(--along); left: 0; translate: var(--off) 0; }
   .fx.right { top: var(--along); right: 0; translate: calc(-1 * var(--off)) 0; }
+  /* 内側では、丸太や文字が縁で切れないよう、少し内へ寄せる */
+  .inside .fx { --off: calc(30px * var(--k) - var(--size) / 2); }
   .puff {
     position: absolute;
     inset: 20%;
@@ -420,9 +445,10 @@ template.innerHTML = `
   }
   .word {
     position: absolute;
+    --shift: -50%;
     inset-block-end: 100%;
     inset-inline-start: 50%;
-    translate: -50% 0;
+    translate: var(--shift) 0;
     padding: 2px 8px;
     border-radius: 4px;
     background: var(--dark);
@@ -436,10 +462,14 @@ template.innerHTML = `
   }
   .fx.go .word { animation: word 1300ms ease-out; }
   @keyframes word {
-    0% { opacity: 0; translate: -50% 6px; }
-    15%, 75% { opacity: 1; translate: -50% -4px; }
-    100% { opacity: 0; translate: -50% -12px; }
+    0% { opacity: 0; translate: var(--shift) 6px; }
+    15%, 75% { opacity: 1; translate: var(--shift) -4px; }
+    100% { opacity: 0; translate: var(--shift) -12px; }
   }
+  /* 内側では、文字も箱の中に収める */
+  .inside .fx.top .word { inset-block-end: auto; inset-block-start: 100%; transform-origin: 50% 0; }
+  .inside .fx.left .word { --shift: 0%; inset-inline-start: 0; transform-origin: 0 100%; }
+  .inside .fx.right .word { --shift: 0%; inset-inline-start: auto; inset-inline-end: 0; transform-origin: 100% 100%; }
 
   @media (prefers-reduced-motion: reduce) {
     .seat, .nin, .nin.out { transition: none; animation: none; }
@@ -489,7 +519,7 @@ template.innerHTML = `
 `;
 
 export default class KakureNinja extends HTMLElement {
-  static observedAttributes = ["rank", "variant", "odds", "spots", "size"];
+  static observedAttributes = ["rank", "variant", "odds", "spots", "size", "place"];
 
   /** 確率に使う乱数。検査で差し替える */
   random: () => number = Math.random;
@@ -536,6 +566,7 @@ export default class KakureNinja extends HTMLElement {
 
   connectedCallback(): void {
     this.#ready = true;
+    this.#syncPlace();
     this.#watch();
     // once で終わった物は、付け直しても復活させない
     if (this.hasAttribute("found") && this.#once()) return;
@@ -618,7 +649,8 @@ export default class KakureNinja extends HTMLElement {
     const filled = this.#slot
       .assignedNodes()
       .some((node) => node.nodeType === Node.ELEMENT_NODE || node.textContent?.trim());
-    if (!filled) return true;
+    // 内側に出す時は、この部品の箱そのものが居場所になるので、中身が空でもよい
+    if (!filled && !this.#inside()) return true;
     // 大きさを測れない環境では、箱の大きさでは判断しない
     if (!(this.ownerDocument.documentElement.clientWidth > 0)) return false;
     const box = this.#target() ?? this;
@@ -640,6 +672,14 @@ export default class KakureNinja extends HTMLElement {
     return here === this || !top || top === this.ownerDocument.body;
   }
 
+  #inside(): boolean {
+    return (this.getAttribute("place") ?? "").trim().toLowerCase() === "inside";
+  }
+
+  #syncPlace(): void {
+    this.#frame.classList.toggle("inside", this.#inside());
+  }
+
   #once(): boolean {
     const value = this.getAttribute("once");
     return value !== null && value.trim().toLowerCase() !== "false";
@@ -658,9 +698,11 @@ export default class KakureNinja extends HTMLElement {
 
   attributeChangedCallback(name: string, old: string | null, value: string | null): void {
     if (!this.#ready || old === value) return;
-    // 大きさだけを変えた時は、位を決め直さない
-    if (name === "size") this.refit();
-    else this.reset();
+    // 大きさや、出す側だけを変えた時は、位を決め直さない
+    if (name === "size" || name === "place") {
+      this.#syncPlace();
+      this.refit();
+    } else this.reset();
   }
 
   /** 最初からやり直す。位を書いていなければ、決め直す */
