@@ -144,7 +144,7 @@ body {
   transition: translate 0.25s ease-out;
   pointer-events: none;
 }
-.room :is(button, labs-kounoti-button-shizumu, labs-kounoti-toast-yabumi) {
+.room :is(button, input, labs-kounoti-button-shizumu, #toast) {
   pointer-events: auto;
 }
 
@@ -193,10 +193,13 @@ body {
 }
 /* 墨の部屋では、部品を紙の上に置く */
 .dark .hero {
+  --bg: var(--washi);
+  --fg: var(--sumi);
+  --ac: var(--shu);
   padding: 22px 64px;
   border-radius: 6px;
-  background: var(--washi);
-  color: var(--sumi);
+  background: var(--bg);
+  color: var(--fg);
 }
 
 labs-kounoti-button-shizumu {
@@ -205,7 +208,7 @@ labs-kounoti-button-shizumu {
   --depth: 6px;
   font-size: 18px;
 }
-labs-kounoti-toast-yabumi {
+#toast {
   font-size: 16px;
 }
 .loaders {
@@ -220,7 +223,279 @@ labs-kounoti-loader-shuriken {
 .wait {
   margin: 0;
   font-size: 13px;
+  font-variant-numeric: tabular-nums;
   opacity: 0.8;
+}
+.tally {
+  margin: 0;
+  font-family: "Shippori Mincho B1", serif;
+  font-weight: 800;
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.08em;
+}
+.tally span {
+  font-size: 24px;
+  color: var(--ac);
+}
+.hint {
+  margin: 0;
+  text-align: center;
+  font-size: 12px;
+  opacity: 0.7;
+}
+
+/* 押す部屋。位の判子が並ぶ */
+.ranks {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  min-block-size: 34px;
+  font-size: 15px;
+}
+
+/* 知らせる部屋。文を書いて放つ */
+#toast::part(trigger) {
+  display: none;
+}
+/* 幅の決まっている部品(巻物)が、狭い画面で台からはみ出さないようにする */
+#toast {
+  grid-template-columns: minmax(0, 1fr);
+  inline-size: 100%;
+}
+#toast::part(toast) {
+  max-inline-size: 100%;
+}
+/* お知らせの出方を選ぶ札 */
+.kinds {
+  display: flex;
+  gap: 0;
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.kinds button {
+  padding: 6px 16px;
+  border: 1.5px solid var(--fg);
+  margin-inline-start: -1.5px;
+  background: transparent;
+  color: var(--fg);
+  font: inherit;
+  font-family: "Shippori Mincho B1", serif;
+  font-weight: 800;
+  font-size: 14px;
+  letter-spacing: 0.1em;
+  cursor: pointer;
+}
+.kinds button[aria-pressed="true"] {
+  background: var(--fg);
+  color: var(--bg);
+}
+.toast-slot {
+  display: grid;
+  place-items: center;
+  inline-size: 100%;
+  min-block-size: 4.2rem;
+  max-inline-size: 100%;
+}
+.notes {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px 14px;
+  min-block-size: 24px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 12px;
+}
+.notes li {
+  position: relative;
+  padding: 2px 8px 2px 16px;
+  border: 1px solid var(--fg);
+  border-radius: 2px;
+  rotate: -2deg;
+}
+.notes li:nth-child(2n) {
+  rotate: 2.5deg;
+}
+/* 文に刺さった矢 */
+.notes li::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: -12px;
+  inset-block-start: calc(50% - 1px);
+  inline-size: 22px;
+  block-size: 2px;
+  background: var(--ac);
+  rotate: -24deg;
+}
+.say {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+/* 短冊。上に紐を通す穴がある */
+.tanzaku {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px 6px 22px;
+  border: 1.5px solid var(--fg);
+  border-inline-start: 6px solid var(--ac);
+  background: #fbf7ee;
+  box-shadow: 3px 3px 0 var(--fg);
+  cursor: text;
+}
+.tanzaku::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: 6px;
+  inset-block-start: calc(50% - 3px);
+  inline-size: 6px;
+  block-size: 6px;
+  border: 1.5px solid var(--fg);
+  border-radius: 50%;
+}
+.tanzaku span {
+  font-family: "Shippori Mincho B1", serif;
+  font-weight: 800;
+  color: var(--ac);
+}
+.tanzaku input {
+  inline-size: min(40vw, 200px);
+  min-inline-size: 0;
+  padding: 4px 0;
+  border: 0;
+  background: transparent;
+  color: var(--sumi);
+  font: inherit;
+  font-family: "Shippori Mincho B1", serif;
+  font-weight: 500;
+  font-size: 17px;
+  letter-spacing: 0.08em;
+  user-select: text;
+  cursor: text;
+  outline: none;
+}
+.tanzaku input::placeholder {
+  color: var(--sumi);
+  opacity: 0.45;
+}
+.tanzaku:focus-within {
+  outline: 2px solid var(--ac);
+  outline-offset: 3px;
+}
+/* 弓。長く押すと弦が引かれる */
+.bow {
+  flex: none;
+  inline-size: 72px;
+  block-size: 72px;
+  padding: 4px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--fg);
+  cursor: grab;
+  touch-action: none;
+  -webkit-touch-callout: none;
+}
+.bow:active {
+  cursor: grabbing;
+}
+.bow svg {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  overflow: visible;
+}
+.bow .limb {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 4;
+  stroke-linecap: round;
+}
+.bow .string {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.2;
+}
+.bow .shaft {
+  stroke: var(--ac);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+}
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+.chips button {
+  padding: 5px 12px;
+  border: 1px solid var(--fg);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--fg);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+/* 待つ部屋。手裏剣を叩いて急がせる */
+.hurry {
+  display: grid;
+  padding: 10px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.hurry.hit {
+  animation: hit 0.18s ease-out;
+}
+.load {
+  inline-size: min(74vw, 340px);
+}
+
+/* 画面の真ん中に落ちる、大きな判子 */
+.seal {
+  position: absolute;
+  inset-inline-start: 50%;
+  inset-block-start: 44%;
+  z-index: 10;
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  padding: 14px 30px 18px;
+  border: 7px solid var(--shu);
+  border-radius: 14px;
+  background: rgb(243 234 216 / 0.94);
+  color: var(--shu);
+  translate: -50% -50%;
+  rotate: -6deg;
+  opacity: 0;
+  pointer-events: none;
+}
+.seal small {
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.3em;
+}
+.seal strong {
+  font-family: "Shippori Mincho B1", serif;
+  font-weight: 800;
+  font-size: clamp(64px, 17vw, 150px);
+  line-height: 1;
+  white-space: nowrap;
+}
+.seal.on {
+  opacity: 1;
 }
 
 /* 玄関 */
@@ -297,7 +572,7 @@ labs-kounoti-loader-shuriken {
   opacity: 0.7;
 }
 
-:is(.cmd, .nav button, .nin):focus-visible {
+:is(.cmd, .nav button, .nin, .bow, .chips button, .kinds button, .hurry):focus-visible {
   outline: 2px solid var(--ac);
   outline-offset: 3px;
 }
@@ -305,6 +580,9 @@ labs-kounoti-loader-shuriken {
 /* 忍者。画面の端から顔を出す */
 .nin {
   --pos: 50%;
+  /* 頭のてっぺんが、いつも画面の内側を向くように回す。鉢巻が隠れない */
+  --turn: 0deg;
+  rotate: var(--turn);
   position: absolute;
   inline-size: 46px;
   block-size: 46px;
@@ -338,18 +616,139 @@ labs-kounoti-loader-shuriken {
   background: #17100a;
   box-shadow: 12px 0 0 #17100a;
 }
+/*
+ * 位ごとの見た目。下忍の形はそのままに、位が上がるごとに、身に着ける物を足す。
+ * 中忍 = 朱の鉢巻。上忍 = 鉢巻に銀の額当てと、背中の刀。目は、丸 → 浅く切った目 → 鋭い目。
+ */
+.nin :is(.cap, .tails, .plate, .back) {
+  display: none;
+  position: absolute;
+}
+.nin[data-rank="chunin"] :is(.cap, .tails),
+.nin[data-rank="jonin"] :is(.cap, .tails, .plate, .back) {
+  display: block;
+}
+/* 鉢巻。頭の丸みの中に収める */
+.nin .cap {
+  inset: 0;
+  overflow: hidden;
+  border-radius: 50%;
+}
+.nin .band {
+  position: absolute;
+  inset: 3px 0 auto;
+  block-size: 5px;
+  background: var(--shu);
+}
+/* 結び目のたれ。頭の後ろに 2 本 */
+.nin .tails {
+  inset-inline-end: -9px;
+  inset-block-start: 4px;
+  inline-size: 12px;
+  block-size: 4px;
+  border-radius: 2px;
+  background: var(--shu);
+  rotate: 24deg;
+  transform-origin: 0 50%;
+}
+.nin .tails::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 2px;
+  background: inherit;
+  rotate: 26deg;
+  transform-origin: 0 50%;
+}
+/* 中忍の目。内側の上を、浅く斜めに切る */
+.nin[data-rank="chunin"]::after {
+  inset-inline-start: 10px;
+  inset-block-start: 15px;
+  inline-size: 18px;
+  block-size: 6px;
+  border-radius: 0;
+  background:
+    radial-gradient(circle at 3px 50%, #17100a 2.4px, transparent 2.7px),
+    radial-gradient(circle at 15px 50%, #17100a 2.4px, transparent 2.7px);
+  box-shadow: none;
+  clip-path: polygon(0 0, 50% 55%, 100% 0, 100% 100%, 0 100%);
+}
+/* 鋭い目。内側の上を斜めに切る */
+.nin[data-rank="jonin"]::after {
+  inset-inline-start: 8px;
+  inset-block-start: 14.5px;
+  inline-size: 20px;
+  block-size: 7px;
+  border-radius: 0;
+  background:
+    radial-gradient(circle at 3.5px 50%, #17100a 3.2px, transparent 3.5px),
+    radial-gradient(circle at 16.5px 50%, #17100a 3.2px, transparent 3.5px);
+  box-shadow: none;
+  clip-path: polygon(0 0, 50% 62%, 100% 0, 100% 100%, 0 100%);
+}
+/* 額当て */
+.nin .plate {
+  inset-inline-start: 9.5px;
+  inset-block-start: 1.5px;
+  inline-size: 15px;
+  block-size: 8px;
+  border: 1.5px solid #17100a;
+  border-radius: 2.5px;
+  background: linear-gradient(#f4f6f7, #b9c2c9);
+}
+/*
+ * 背中の刀。柄が、頭の後ろから肩の上へ斜めにのぞく。
+ * 頭の丸の内側は切り抜いて、頭の前には出さない。
+ */
+.nin .back {
+  inset: -18px;
+  pointer-events: none;
+  -webkit-mask-image: radial-gradient(circle at 50% 50%, #0000 22.5px, #000 23px);
+  mask-image: radial-gradient(circle at 50% 50%, #0000 22.5px, #000 23px);
+}
+.nin .hilt {
+  position: absolute;
+  border: 1.5px solid #17100a;
+  rotate: -34deg;
+  inset-inline-start: 17px;
+  inset-block-start: 2.5px;
+  inline-size: 7px;
+  block-size: 18px;
+  border-radius: 2px;
+  background:
+    repeating-linear-gradient(45deg, #0000 0 2.5px, #17100a 2.5px 3.5px),
+    repeating-linear-gradient(-45deg, #0000 0 2.5px, #17100a 2.5px 3.5px), var(--shu);
+}
+/* 鍔 */
+.nin .hilt::after {
+  content: "";
+  position: absolute;
+  inset-inline: -4px;
+  inset-block-end: -4px;
+  block-size: 4px;
+  border: 1.5px solid #17100a;
+  border-radius: 2px;
+  background: #a9896a;
+}
+/* 上忍は、出入りが速い */
+.nin[data-rank="jonin"] {
+  transition-duration: 0.28s;
+}
+/* 隠れている間は、頭の上に出る物(刀の柄)まで画面の外へ出す */
 .nin.top {
+  --turn: 180deg;
   inset-inline-start: var(--pos);
   inset-block-start: 0;
-  translate: 0 -105%;
+  translate: 0 -150%;
 }
 .nin.top.out {
   translate: 0 -42%;
 }
 .nin.right {
+  --turn: -90deg;
   inset-inline-end: 0;
   inset-block-start: var(--pos);
-  translate: 105% 0;
+  translate: 150% 0;
 }
 .nin.right.out {
   translate: 42% 0;
@@ -357,15 +756,16 @@ labs-kounoti-loader-shuriken {
 .nin.bottom {
   inset-inline-start: var(--pos);
   inset-block-end: 0;
-  translate: 0 105%;
+  translate: 0 150%;
 }
 .nin.bottom.out {
   translate: 0 40%;
 }
 .nin.left {
+  --turn: 90deg;
   inset-inline-start: 0;
   inset-block-start: var(--pos);
-  translate: -105% 0;
+  translate: -150% 0;
 }
 .nin.left.out {
   translate: -42% 0;
@@ -521,6 +921,30 @@ labs-kounoti-loader-shuriken {
     translate: 2px 1px;
   }
 }
+@keyframes seal {
+  0% {
+    opacity: 0;
+    scale: 2.6;
+  }
+  9% {
+    opacity: 1;
+    scale: 0.92;
+  }
+  14% {
+    scale: 1;
+  }
+  84% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes hit {
+  40% {
+    scale: 0.84;
+  }
+}
 @keyframes bump {
   40% {
     scale: 1.3;
@@ -528,7 +952,7 @@ labs-kounoti-loader-shuriken {
 }
 @keyframes wiggle {
   50% {
-    rotate: 8deg;
+    rotate: calc(var(--turn) + 8deg);
   }
 }
 @keyframes key {
@@ -701,7 +1125,15 @@ labs-kounoti-loader-shuriken {
     font-size: 12px;
   }
   .dark .hero {
-    padding-inline: 44px;
+    padding-inline: 18px;
+    max-inline-size: 100%;
+  }
+  .tanzaku input {
+    inline-size: 38vw;
+  }
+  .bow {
+    inline-size: 60px;
+    block-size: 60px;
   }
   .loaders {
     gap: 24px;
@@ -738,13 +1170,17 @@ labs-kounoti-loader-shuriken {
   .sus[data-room="genkan"] .mark {
     animation: none;
   }
-  .stage.shake {
+  .stage.shake,
+  .hurry.hit {
     animation: none;
   }
 }
 
 /* 中身は、上から順に現れる。動きを減らす設定の時は、最初から出ている */
 @media (prefers-reduced-motion: no-preference) {
+  .seal.on {
+    animation: seal 2.6s ease-out forwards;
+  }
   .room > * {
     opacity: 0;
   }
