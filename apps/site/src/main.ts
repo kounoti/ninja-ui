@@ -90,6 +90,7 @@ const PARTS = [
   "kounoti/kakure-ninja",
   "kounoti/nageru-shuriken",
   "kounoti/iwai-koban",
+  "kounoti/iwai-hanabi",
 ];
 
 /** 小判が弾ける高さ。鍵の札のすぐ下 */
@@ -178,7 +179,10 @@ const count = need<HTMLElement>("count");
 const nin = need<HTMLElement & { reset(): void }>("nin");
 const stars = need<HTMLElement & { throwAt?: (x: number, y: number) => void }>("stars");
 const key = need<HTMLElement>("key");
-const iwai = need<HTMLElement & { fire?: (x?: number, y?: number) => void }>("iwai");
+const iwai = need<HTMLElement & { fire?: (x?: number, y?: number) => void; stop?: () => void }>(
+  "iwai",
+);
+const hanabi = need<HTMLElement & { fire?: () => void; stop?: () => void }>("hanabi");
 const fuse = need<HTMLElement>("fuse");
 const wall = need<HTMLButtonElement>("wall");
 const seal = need<HTMLElement>("seal");
@@ -495,7 +499,8 @@ function finishLoading(): void {
       if (current !== index) return;
       const wait = document.getElementById("wait");
       if (wait) wait.textContent = "読み込みました";
-      fx.fireworks();
+      fx.night();
+      if (!motion.matches) hanabi.fire?.();
       showSeal("見参", "読み込み完了");
       restTimer = setTimeout(() => {
         if (current === index) startLoading();
@@ -604,6 +609,8 @@ function render(index: number): void {
   const atEntrance = index === 0;
   wall.hidden = !atEntrance;
   fx.wipe();
+  iwai.stop?.();
+  hanabi.stop?.();
   fx.ambient(room.ambient);
 
   stopLoading();

@@ -3,7 +3,7 @@
  *
  * 部品が担わない仕掛けを描く。部屋ごとに漂う物(木の葉、墨の雫、蛍、雨、金の埃)、
  * 墨のしぶきと染み、桜吹雪、秘伝の墨龍、
- * 夜空と花火、部屋を替える時の墨の刷毛。
+ * 夜空、部屋を替える時の墨の刷毛。
  * 描く物が無くなったら、描き直しを止める。
  */
 
@@ -125,8 +125,8 @@ export interface Fx {
   party(): void;
   /** 秘伝の墨龍。画面の真ん中から現れ、8 の字に泳いで戻る。泳いでいる間に呼ぶと、何もせず false を返す */
   dragon(onDone?: () => void): boolean;
-  /** 夜空に花火を上げる */
-  fireworks(): void;
+  /** 画面を夜にする。花火を目立たせるために、しばらく暗くかぶせる */
+  night(): void;
   /** 墨の刷毛。画面が隠れた時に onCovered、通り過ぎたら onDone を呼ぶ */
   brush(onCovered: () => void, onDone: () => void): void;
   /** 部屋に漂う物を替える */
@@ -652,33 +652,9 @@ export function createFx(canvas: HTMLCanvasElement, stage: HTMLElement): Fx {
       kick();
       return true;
     },
-    fireworks() {
+    night() {
       if (still()) return;
       night = 0;
-      const colors = [GOLD, SHU, LIGHT, "#eba9a2", GOLD];
-      for (let shell = 0; shell < 9; shell++) {
-        const x = random(0.14, 0.86) * width;
-        const y = random(0.14, 0.5) * height;
-        const delay = 0.3 + shell * 0.27 + random(0, 0.12);
-        const color = colors[shell % colors.length] ?? GOLD;
-        const speed = random(190, 290);
-        for (let i = 0; i < 38; i++) {
-          const angle = (i / 38) * 6.28 + random(0, 0.1);
-          const v = speed * random(0.72, 1);
-          particles.push({
-            kind: "dot",
-            x,
-            y,
-            vx: Math.cos(angle) * v,
-            vy: Math.sin(angle) * v,
-            gravity: 150,
-            age: -delay,
-            life: random(0.9, 1.5),
-            size: random(1.8, 3.4),
-            color,
-          });
-        }
-      }
       kick();
     },
     brush(onCovered, onDone) {
