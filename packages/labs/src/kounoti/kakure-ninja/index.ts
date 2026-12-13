@@ -1,0 +1,643 @@
+import { prefersReducedMotion } from "@ninja-ui/core/shared/a11y";
+
+/**
+ * 隠れ忍者(仮の案)。
+ *
+ * 包んだ物(カードなど)の陰に忍者が隠れていて、縁から顔を出す。
+ * 押すと、位ごとの確率で変わり身を使って逃げ、別の縁から顔を出す。逃げなかった時に、見つけた事になる。
+ * 中身はそのまま表示する。忍者は中身の後ろに居るので、中身の操作は邪魔しない。
+ *
+ * 位は 3 つ。位ごとに「出る割合」と「変わり身の確率」を持つ。
+ * `rank` を書かなければ、出る割合に従って、その場で位が決まる。
+ *
+ * | 位   | 出る割合 | 変わり身 | 回数の上限 | じっとしているか           |
+ * | ---- | -------- | -------- | ---------- | -------------------------- |
+ * | 下忍 | 60       | 20%      | 1          | 押されるまで動かない       |
+ * | 中忍 | 30       | 50%      | 2          | 3.2 秒で引っ込み、場所を移る |
+ * | 上忍 | 10       | 80%      | 4          | 1.5 秒で引っ込み、でたらめに移る |
+ *
+ * 属性:
+ * - `rank`: genin / chunin / jonin。書くと、その位に決まる(`variant` でも同じ。omakase は「書かない」と同じ)
+ * - `odds`: 出る割合を、下忍・中忍・上忍の順に書く(例: "1 1 2")。`rank` が無い時だけ使う
+ * - `spots`: 顔を出す場所の並び(例: "top 25%, right 40%")。縁は top / right / bottom / left
+ * - `once`: 見つけたら、そこで終わる
+ *
+ * 見つけると、少しして、次の忍者が来る(位は決め直す)。`once` を書くと、来ない。
+ * 見つかっている間は `found` 属性が付く。今の位は `showing` 属性に出る。
+ * イベント: `peek`(顔を出した)、`kawarimi`(逃げた)、`found`(見つけた)。どれも `detail.rank` に位が入る。
+ * `reset()` で、最初からやり直す。
+ *
+ * 外から変えられる所: `--ninja-vermilion`(鉢巻の色)、`--ninja-ink`(墨の色)、`--ninja-paper`(紙の色)、
+ * `--ninja-peek`(縁の外へ出る長さ。既定は 26px)、part: `ninja`、`word`(出る文字)
+ *
+ * 忍者は、包んだ最初の要素の縁に付く。縁の外だけが見える枠の中を滑るので、
+ * 中身の大きさや背景には頼らない。
+ *
+ * 置く時の条件:
+ * - 縁の外に、空きが要る。忍者は縁の外へ 26px(上忍の刀は 40px)、文字は 52px ほど出て、
+ *   そこにある物に重なる。重なった所は、忍者が押される。
+ *   空きが取れない時は、`--ninja-peek` を小さくするか、`spots` で空いている縁だけを選ぶ
+ * - `overflow: hidden` の入れ物の中では、はみ出した分が切れる
+ * - 画面や、スクロールする入れ物の端に付けて置くと、端の側へ 42px ほどスクロールが増える。
+ *   `spots` で内側の縁を選ぶ
+ *
+ * 時間で引っ込む的なので、大事な操作をこの先に置かない事。
+ * 「動きを減らす」の時は、どの位も、顔を出したまま動かない。
+ */
+
+export type Rank = "genin" | "chunin" | "jonin";
+type Edge = "top" | "right" | "bottom" | "left";
+type Spot = [Edge, string];
+
+interface RankInfo {
+  label: string;
+  /** 位を書かなかった時に、この位が出る割合 */
+  appear: number;
+  /** 押された時に、変わり身が出る確率 */
+  dodge: number;
+  /** 変わり身を使える回数。使い切ると、次は必ず見つかる */
+  maxDodges: number;
+  /** 顔を出している時間(ms)。0 なら、押されるまで動かない */
+  stayMs: number;
+  /** 引っ込んでから、次の場所で顔を出すまで(ms) */
+  awayMs: number;
+}
+
+export const RANKS: Record<Rank, RankInfo> = {
+  genin: { label: "下忍", appear: 60, dodge: 0.2, maxDodges: 1, stayMs: 0, awayMs: 0 },
+  chunin: { label: "中忍", appear: 30, dodge: 0.5, maxDodges: 2, stayMs: 3200, awayMs: 700 },
+  jonin: { label: "上忍", appear: 10, dodge: 0.8, maxDodges: 4, stayMs: 1500, awayMs: 450 },
+};
+const ORDER: Rank[] = ["genin", "chunin", "jonin"];
+const EDGES: Edge[] = ["top", "right", "bottom", "left"];
+const DEFAULT_SPOTS: Spot[] = [
+  ["top", "24%"],
+  ["right", "45%"],
+  ["top", "74%"],
+  ["left", "55%"],
+];
+
+const FIRST_MS = 900;
+const RETREAT_MS = 450;
+const ESCAPE_MS = 500;
+const AGAIN_MS = 600;
+const NEXT_NINJA_MS = 3200;
+
+/** 出る割合に従って、位を選ぶ。roll は 0 以上 1 未満の数 */
+export function pickRank(weights: number[], roll: number): Rank {
+  const usable = ORDER.map((_, i) => Math.max(0, Number(weights[i]) || 0));
+  const total = usable.reduce((sum, weight) => sum + weight, 0);
+  if (total <= 0) return "genin";
+  let rest = roll * total;
+  for (const [i, rank] of ORDER.entries()) {
+    rest -= usable[i] ?? 0;
+    if (rest < 0) return rank;
+  }
+  return "jonin";
+}
+
+/** "top 25%, right 40%" を読む。読めない物は捨て、1 つも無ければ既定の並びを返す */
+export function parseSpots(text: string | null): Spot[] {
+  const spots: Spot[] = [];
+  for (const item of (text ?? "").split(",")) {
+    const [edge, position] = item.trim().split(/\s+/);
+    if (!EDGES.includes(edge as Edge)) continue;
+    spots.push([
+      edge as Edge,
+      /^\d+(\.\d+)?%$/.test(position ?? "") ? (position as string) : "50%",
+    ]);
+  }
+  return spots.length > 0 ? spots : DEFAULT_SPOTS;
+}
+
+const template = document.createElement("template");
+template.innerHTML = `
+<style>
+  :host {
+    position: relative;
+    display: block;
+  }
+  :host([hidden]) { display: none; }
+  .body:focus { outline: none; }
+
+  /*
+   * 枠。包んだ最初の要素の箱に重ねる(大きさは script が合わせる)。忍者も煙も、この縁を基準に置く。
+   * 内部の値は、包んだ中身へ伝わらないよう、ここに置く。向きは、ページの書字方向に左右されない。
+   */
+  .frame {
+    --size: 46px;
+    --pos: 50%;
+    --peek: var(--ninja-peek, 26px);
+    --accent: var(--ninja-vermilion, #c8452c);
+    --dark: var(--ninja-ink, #17100a);
+    --paper: var(--ninja-paper, #f3ecdf);
+    position: absolute;
+    inset: 0;
+    direction: ltr;
+    pointer-events: none;
+  }
+  /*
+   * 穴。縁の外側だけに開く、忍者の通り道。縁の線で切るので、隠れた忍者は見えず、押せない。
+   * 幅は、頭の左右に、鉢巻のたれと刀の分を 20px ずつ。深さは、出る長さに、刀の柄の分を足す。
+   */
+  .hole {
+    --along: clamp(-20px, calc(var(--pos) - var(--size) / 2 - 20px), calc(100% - var(--size) - 20px));
+    --deep: calc(var(--peek) + 16px);
+    position: absolute;
+    overflow: hidden;
+  }
+  .hole.top, .hole.bottom { left: var(--along); width: calc(var(--size) + 40px); height: var(--deep); }
+  .hole.left, .hole.right { top: var(--along); height: calc(var(--size) + 40px); width: var(--deep); }
+  .hole.top { bottom: 100%; }
+  .hole.bottom { top: 100%; }
+  .hole.left { right: 100%; }
+  .hole.right { left: 100%; }
+
+  /* 忍者。穴の奥(縁の内側)に隠れていて、縁の外へ滑り出る。頭のてっぺんが、いつも外を向く */
+  .nin {
+    --turn: 0deg;
+    position: absolute;
+    inline-size: var(--size);
+    block-size: var(--size);
+    box-sizing: border-box;
+    padding: 0;
+    border: 2px solid var(--paper);
+    border-radius: 50%;
+    background: var(--dark);
+    rotate: var(--turn);
+    visibility: hidden;
+    pointer-events: auto;
+    cursor: pointer;
+    touch-action: manipulation;
+    transition:
+      translate 0.45s cubic-bezier(0.3, 1.4, 0.5, 1),
+      visibility 0s 0.45s;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .nin[hidden] { display: none; }
+  /* 隠れている間は visibility で消す。読み上げにも、Tab の順にも出ない */
+  .nin.out {
+    visibility: visible;
+    transition:
+      translate 0.45s cubic-bezier(0.3, 1.4, 0.5, 1),
+      visibility 0s;
+    animation: wiggle 1.6s ease-in-out 0.6s infinite;
+  }
+  .nin:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+  @keyframes wiggle {
+    0%, 100% { rotate: var(--turn); }
+    25% { rotate: calc(var(--turn) - 5deg); }
+    75% { rotate: calc(var(--turn) + 5deg); }
+  }
+  /* 縁ごとの、隠れた位置と、顔を出した位置。隠れる時は、刀の柄の分(20px)まで奥へ引く */
+  .top .nin { left: 20px; bottom: 0; translate: 0 calc(100% + 20px); }
+  .bottom .nin { left: 20px; top: 0; --turn: 180deg; translate: 0 calc(-100% - 20px); }
+  .left .nin { top: 20px; right: 0; --turn: -90deg; translate: calc(100% + 20px) 0; }
+  .right .nin { top: 20px; left: 0; --turn: 90deg; translate: calc(-100% - 20px) 0; }
+  .top .nin.out { translate: 0 calc(100% - var(--peek)); }
+  .bottom .nin.out { translate: 0 calc(var(--peek) - 100%); }
+  .left .nin.out { translate: calc(100% - var(--peek)) 0; }
+  .right .nin.out { translate: calc(var(--peek) - 100%) 0; }
+  /* 顔 */
+  .nin::before {
+    content: "";
+    position: absolute;
+    inset: 10px 1px auto;
+    block-size: 12px;
+    border-radius: 6px;
+    background: #f3d9b8;
+  }
+  /* 目 */
+  .nin::after {
+    content: "";
+    position: absolute;
+    inset-inline-start: 9px;
+    inset-block-start: 14px;
+    inline-size: 4px;
+    block-size: 4px;
+    border-radius: 50%;
+    background: var(--dark);
+    box-shadow: 12px 0 0 var(--dark);
+  }
+  /*
+   * 位ごとの見た目。下忍の形はそのままに、位が上がるごとに、身に着ける物を足す。
+   * 中忍 = 朱の鉢巻。上忍 = 鉢巻に銀の額当てと、背中の刀。目は、丸 → 浅く切った目 → 鋭い目。
+   */
+  .cap, .tails, .plate, .back { display: none; position: absolute; }
+  :host([showing="chunin"]) :is(.cap, .tails),
+  :host([showing="jonin"]) :is(.cap, .tails, .plate, .back) { display: block; }
+  /* 鉢巻。頭の丸みの中に収める */
+  .cap {
+    inset: 0;
+    overflow: hidden;
+    border-radius: 50%;
+  }
+  .band {
+    position: absolute;
+    inset: 3px 0 auto;
+    block-size: 5px;
+    background: var(--accent);
+  }
+  /* 結び目のたれ。頭の後ろに 2 本 */
+  .tails {
+    inset-inline-end: -9px;
+    inset-block-start: 4px;
+    inline-size: 12px;
+    block-size: 4px;
+    border-radius: 2px;
+    background: var(--accent);
+    rotate: 24deg;
+    transform-origin: 0 50%;
+  }
+  .tails::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: 2px;
+    background: inherit;
+    rotate: 26deg;
+    transform-origin: 0 50%;
+  }
+  /* 中忍の目。内側の上を、浅く斜めに切る */
+  :host([showing="chunin"]) .nin::after {
+    inset-inline-start: 8px;
+    inset-block-start: 13px;
+    inline-size: 18px;
+    block-size: 6px;
+    border-radius: 0;
+    background:
+      radial-gradient(circle at 3px 50%, var(--dark) 2.4px, transparent 2.7px),
+      radial-gradient(circle at 15px 50%, var(--dark) 2.4px, transparent 2.7px);
+    box-shadow: none;
+    clip-path: polygon(0 0, 50% 55%, 100% 0, 100% 100%, 0 100%);
+  }
+  /* 鋭い目。内側の上を斜めに切る */
+  :host([showing="jonin"]) .nin::after {
+    inset-inline-start: 6px;
+    inset-block-start: 12.5px;
+    inline-size: 20px;
+    block-size: 7px;
+    border-radius: 0;
+    background:
+      radial-gradient(circle at 3.5px 50%, var(--dark) 3.2px, transparent 3.5px),
+      radial-gradient(circle at 16.5px 50%, var(--dark) 3.2px, transparent 3.5px);
+    box-shadow: none;
+    clip-path: polygon(0 0, 50% 62%, 100% 0, 100% 100%, 0 100%);
+  }
+  /* 額当て */
+  .plate {
+    inset-inline-start: 9.5px;
+    inset-block-start: 1.5px;
+    inline-size: 15px;
+    block-size: 8px;
+    box-sizing: border-box;
+    border: 1.5px solid var(--dark);
+    border-radius: 2.5px;
+    background: linear-gradient(#f4f6f7, #b9c2c9);
+  }
+  /*
+   * 背中の刀。柄が、頭の後ろから肩の上へ斜めにのぞく。
+   * 頭の丸の内側は切り抜いて、頭の前には出さない。
+   */
+  .back {
+    inset: -18px;
+    pointer-events: none;
+    -webkit-mask-image: radial-gradient(circle at 50% 50%, #0000 22.5px, #000 23px);
+    mask-image: radial-gradient(circle at 50% 50%, #0000 22.5px, #000 23px);
+  }
+  .hilt {
+    position: absolute;
+    box-sizing: border-box;
+    border: 1.5px solid var(--dark);
+    rotate: -34deg;
+    inset-inline-start: 17px;
+    inset-block-start: 2.5px;
+    inline-size: 7px;
+    block-size: 18px;
+    border-radius: 2px;
+    background:
+      repeating-linear-gradient(45deg, #0000 0 2.5px, var(--dark) 2.5px 3.5px),
+      repeating-linear-gradient(-45deg, #0000 0 2.5px, var(--dark) 2.5px 3.5px),
+      var(--accent);
+  }
+  /* 鍔 */
+  .hilt::after {
+    content: "";
+    position: absolute;
+    inset-inline: -4px;
+    inset-block-end: -4px;
+    block-size: 4px;
+    box-sizing: border-box;
+    border: 1.5px solid var(--dark);
+    border-radius: 2px;
+    background: #a9896a;
+  }
+  /* 上忍は、出入りが速い */
+  :host([showing="jonin"]) .nin { transition-duration: 0.28s, 0s; transition-delay: 0s, 0.28s; }
+  :host([showing="jonin"]) .nin.out { transition-delay: 0s; }
+
+  /* 煙や文字の台。忍者が顔を出していた所に重ねる */
+  .fx {
+    --along: clamp(0px, calc(var(--pos) - var(--size) / 2), calc(100% - var(--size)));
+    position: absolute;
+    inline-size: var(--size);
+    block-size: var(--size);
+  }
+  .fx.top { left: var(--along); top: 0; translate: 0 calc(-1 * var(--peek)); }
+  .fx.bottom { left: var(--along); bottom: 0; translate: 0 var(--peek); }
+  .fx.left { top: var(--along); left: 0; translate: calc(-1 * var(--peek)) 0; }
+  .fx.right { top: var(--along); right: 0; translate: var(--peek) 0; }
+  .puff {
+    position: absolute;
+    inset: 20%;
+    box-sizing: border-box;
+    border: 2px solid var(--dark);
+    border-radius: 50%;
+    background: #f6f3ec;
+    opacity: 0;
+  }
+  .fx.go .puff { animation: puff 520ms ease-out; }
+  .fx.go .puff:nth-child(2) { --dx: -16px; --dy: -8px; animation-delay: 40ms; }
+  .fx.go .puff:nth-child(3) { --dx: 15px; --dy: -11px; animation-delay: 80ms; }
+  @keyframes puff {
+    0% { opacity: 1; scale: 0.3; }
+    100% { opacity: 0; scale: 1.5; translate: var(--dx, 0) var(--dy, -4px); }
+  }
+  /* 変わり身の丸太。ぽんと跳ねて、回りながら落ちる */
+  .log {
+    position: absolute;
+    inset-inline-start: calc(50% - 28px);
+    inset-block-start: calc(50% - 15px);
+    inline-size: 56px;
+    block-size: 30px;
+    opacity: 0;
+  }
+  .fx.go[data-kind="kawarimi"] .log { animation: log 1000ms linear; }
+  @keyframes log {
+    0% { opacity: 1; translate: 0 0; rotate: -8deg; animation-timing-function: ease-out; }
+    22% { opacity: 1; translate: 0 -9px; rotate: 4deg; animation-timing-function: ease-in; }
+    60% { opacity: 1; translate: 0 6px; rotate: 16deg; }
+    100% { opacity: 0; translate: 0 16px; rotate: 24deg; }
+  }
+  .word {
+    position: absolute;
+    inset-block-end: 100%;
+    inset-inline-start: 50%;
+    translate: -50% 0;
+    padding: 2px 8px;
+    border-radius: 4px;
+    background: var(--dark);
+    color: var(--paper);
+    font: 700 0.8rem / 1.4 system-ui, sans-serif;
+    white-space: nowrap;
+    opacity: 0;
+  }
+  .fx.go .word { animation: word 1300ms ease-out; }
+  @keyframes word {
+    0% { opacity: 0; translate: -50% 6px; }
+    15%, 75% { opacity: 1; translate: -50% -4px; }
+    100% { opacity: 0; translate: -50% -12px; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .nin, .nin.out { transition: none; animation: none; }
+    .fx.go .puff { animation: none; }
+    .fx.go[data-kind="kawarimi"] .log { animation: word-still 1600ms linear; }
+    .fx.go .word { animation: word-still 1600ms linear; }
+    @keyframes word-still { 0%, 90% { opacity: 1; } 100% { opacity: 0; } }
+  }
+</style>
+<div class="body"><slot></slot></div>
+<div class="frame">
+  <div class="hole top">
+    <button class="nin" part="ninja" type="button" hidden>
+      <span class="back"><span class="hilt"></span></span>
+      <span class="tails"></span>
+      <span class="cap"><span class="band"></span></span>
+      <span class="plate"></span>
+    </button>
+  </div>
+  <span class="fx" aria-hidden="true">
+    <span class="puff"></span><span class="puff"></span><span class="puff"></span>
+    <svg class="log" viewBox="0 0 60 32">
+      <defs>
+        <linearGradient id="bark" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#a9703a" /><stop offset="0.45" stop-color="#8a5a2b" /><stop offset="1" stop-color="#57371a" />
+        </linearGradient>
+      </defs>
+      <path d="M19 8 20.5 2h7L29 8z" fill="#7a4d24" stroke="#17100a" stroke-width="1.6" stroke-linejoin="round" />
+      <ellipse cx="24" cy="2.4" rx="3.2" ry="1.3" fill="#e8cfa2" stroke="#17100a" stroke-width="1" />
+      <rect x="2" y="7" width="50" height="22" rx="7" fill="url(#bark)" stroke="#17100a" stroke-width="2" />
+      <path d="M9 10.5h28" stroke="#c9935a" stroke-width="1.4" stroke-linecap="round" opacity="0.7" />
+      <path d="M7 14.5h8m6-.5h11M10 19h5m12-.5h10M6.5 23.5h11m7 .5h9M14 26.5h13" fill="none" stroke="#4d2f14" stroke-width="1.2" stroke-linecap="round" />
+      <ellipse cx="20.5" cy="19.5" rx="3.3" ry="2.4" fill="#4d2f14" />
+      <ellipse cx="20.5" cy="19.5" rx="1.4" ry="1" fill="#24150a" />
+      <ellipse cx="50" cy="18" rx="7" ry="11" fill="#e8cfa2" stroke="#17100a" stroke-width="2" />
+      <ellipse cx="50" cy="18" rx="4.8" ry="8" fill="none" stroke="#b98450" stroke-width="1" />
+      <ellipse cx="50" cy="18" rx="2.8" ry="4.8" fill="none" stroke="#b98450" stroke-width="1" />
+      <ellipse cx="50" cy="18" rx="1" ry="1.8" fill="#b98450" />
+      <path d="m50.5 17 3.5-6.5" stroke="#8a5a2b" stroke-width="1" stroke-linecap="round" />
+    </svg>
+    <span class="word" part="word"></span>
+  </span>
+</div>
+<span class="say" role="status" style="position:absolute;inline-size:1px;block-size:1px;overflow:hidden;clip-path:inset(50%)"></span>
+`;
+
+export default class KakureNinja extends HTMLElement {
+  static observedAttributes = ["rank", "variant", "odds", "spots"];
+
+  /** 確率に使う乱数。検査で差し替える */
+  random: () => number = Math.random;
+
+  #nin: HTMLButtonElement;
+  #hole: HTMLElement;
+  #frame: HTMLElement;
+  #slot: HTMLSlotElement;
+  #body: HTMLElement;
+  #sizes: ResizeObserver | undefined;
+  /** 押した時に、忍者に焦点があったか。逃げた先でも、続けて押せるようにする */
+  #hadFocus = false;
+  #fx: HTMLElement;
+  #word: HTMLElement;
+  #say: HTMLElement;
+  #timer: ReturnType<typeof setTimeout> | undefined;
+  #rank: Rank = "genin";
+  #spots: Spot[] = DEFAULT_SPOTS;
+  #at = 0;
+  #dodges = 0;
+
+  constructor() {
+    super();
+    const root = this.attachShadow({ mode: "open" });
+    root.appendChild(template.content.cloneNode(true));
+    this.#nin = root.querySelector(".nin") as HTMLButtonElement;
+    this.#hole = root.querySelector(".hole") as HTMLElement;
+    this.#frame = root.querySelector(".frame") as HTMLElement;
+    this.#slot = root.querySelector("slot") as HTMLSlotElement;
+    this.#body = root.querySelector(".body") as HTMLElement;
+    this.#body.addEventListener("blur", () => this.#body.removeAttribute("tabindex"));
+    this.#slot.addEventListener("slotchange", () => this.#watch());
+    this.#fx = root.querySelector(".fx") as HTMLElement;
+    this.#word = root.querySelector(".word") as HTMLElement;
+    this.#say = root.querySelector(".say") as HTMLElement;
+    this.#nin.addEventListener("click", () => this.#poke());
+  }
+
+  connectedCallback(): void {
+    this.#watch();
+    this.reset();
+  }
+
+  disconnectedCallback(): void {
+    clearTimeout(this.#timer);
+    this.#sizes?.disconnect();
+    this.#sizes = undefined;
+  }
+
+  /** 包んだ最初の要素を見張り、大きさが変わるたびに、枠を合わせ直す */
+  #watch(): void {
+    this.#sizes?.disconnect();
+    this.#sizes = undefined;
+    if (!this.isConnected) return;
+    const target = this.#slot.assignedElements()[0];
+    if (target && typeof ResizeObserver === "function") {
+      this.#sizes = new ResizeObserver(() => this.#fit());
+      this.#sizes.observe(this);
+      this.#sizes.observe(target);
+    }
+    this.#fit();
+  }
+
+  /** 枠を、包んだ最初の要素の箱に重ねる。測れない時は、この部品の箱に重ねる */
+  #fit(): void {
+    const target = this.#slot.assignedElements()[0];
+    const measurable =
+      target instanceof HTMLElement &&
+      target.offsetParent === this &&
+      target.offsetWidth > 0 &&
+      target.offsetHeight > 0;
+    if (!measurable) {
+      this.#frame.style.inset = "";
+      return;
+    }
+    const right = this.clientWidth - target.offsetLeft - target.offsetWidth;
+    const bottom = this.clientHeight - target.offsetTop - target.offsetHeight;
+    this.#frame.style.inset = `${target.offsetTop}px ${right}px ${bottom}px ${target.offsetLeft}px`;
+  }
+
+  attributeChangedCallback(): void {
+    if (this.isConnected) this.reset();
+  }
+
+  /** 最初からやり直す。位を書いていなければ、決め直す */
+  reset(): void {
+    clearTimeout(this.#timer);
+    if (!this.isConnected) return;
+    const given = (this.getAttribute("rank") ?? this.getAttribute("variant") ?? "")
+      .trim()
+      .toLowerCase() as Rank;
+    const odds = (this.getAttribute("odds") ?? "").trim();
+    this.#rank = ORDER.includes(given)
+      ? given
+      : pickRank(
+          odds ? odds.split(/[\s,]+/).map(Number) : ORDER.map((rank) => RANKS[rank].appear),
+          this.random(),
+        );
+    this.#spots = parseSpots(this.getAttribute("spots"));
+    this.#at = 0;
+    this.#dodges = 0;
+    this.#hadFocus = false;
+    this.removeAttribute("found");
+    this.setAttribute("showing", this.#rank);
+    this.#nin.setAttribute("aria-label", `隠れている${RANKS[this.#rank].label}`);
+    this.#place(FIRST_MS);
+  }
+
+  /** 忍者を今の隠れ場所に置き、delay の後に顔を出す */
+  #place(delay: number): void {
+    const info = RANKS[this.#rank];
+    const [edge, position] = this.#spots[this.#at % this.#spots.length] as Spot;
+    this.#nin.hidden = false;
+    this.#nin.style.transition = "none";
+    this.#nin.classList.remove("out");
+    this.#hole.className = `hole ${edge}`;
+    this.#hole.style.setProperty("--pos", position);
+    void this.#nin.offsetWidth;
+    this.#nin.style.transition = "";
+    this.#timer = setTimeout(() => {
+      this.#nin.classList.add("out");
+      if (this.#hadFocus) this.#nin.focus({ preventScroll: true });
+      this.#hadFocus = false;
+      this.#emit("peek");
+      if (info.stayMs === 0 || prefersReducedMotion()) return;
+      this.#timer = setTimeout(() => {
+        this.#hide();
+        this.#timer = setTimeout(() => {
+          this.#move();
+          this.#place(info.awayMs);
+        }, RETREAT_MS);
+      }, info.stayMs);
+    }, delay);
+  }
+
+  #hide(): void {
+    this.#nin.classList.remove("out");
+  }
+
+  /** 次の隠れ場所へ。上忍は、今の場所の他から、でたらめに選ぶ */
+  #move(): void {
+    const count = this.#spots.length;
+    if (count <= 1) return;
+    const step = this.#rank === "jonin" ? 1 + Math.floor(this.random() * (count - 1)) : 1;
+    this.#at = (this.#at + step) % count;
+  }
+
+  #poke(): void {
+    if (!this.#nin.classList.contains("out")) return;
+    clearTimeout(this.#timer);
+    const info = RANKS[this.#rank];
+    const spot = this.#spots[this.#at % this.#spots.length] as Spot;
+    this.#hadFocus = this.shadowRoot?.activeElement === this.#nin;
+    this.#hide();
+
+    if (this.#dodges < info.maxDodges && this.random() < info.dodge) {
+      this.#dodges++;
+      this.#show("kawarimi", spot, "変わり身!");
+      this.#emit("kawarimi");
+      this.#move();
+      this.#timer = setTimeout(() => this.#place(AGAIN_MS), ESCAPE_MS);
+      return;
+    }
+
+    this.setAttribute("found", "");
+    this.#show("found", spot, `${info.label}を見つけた`);
+    this.#emit("found");
+    this.#timer = setTimeout(() => {
+      this.#nin.hidden = true;
+      // 忍者を消すと焦点が行き場を失うので、包んだ中身の側へ渡す。渡す時だけ、焦点を受けられるようにする
+      if (this.#hadFocus) {
+        this.#body.tabIndex = -1;
+        this.#body.focus({ preventScroll: true });
+      }
+      this.#hadFocus = false;
+      if (this.hasAttribute("once")) return;
+      this.#timer = setTimeout(() => this.reset(), NEXT_NINJA_MS);
+    }, RETREAT_MS);
+  }
+
+  /** 忍者が居た所に、煙と文字を出す。変わり身の時は、丸太も残す */
+  #show(kind: "kawarimi" | "found", [edge, position]: Spot, text: string): void {
+    this.#fx.style.setProperty("--pos", position);
+    this.#word.textContent = text;
+    this.#say.textContent = text;
+    this.#fx.dataset.kind = kind;
+    this.#fx.className = `fx ${edge}`;
+    void this.#fx.offsetWidth;
+    this.#fx.classList.add("go");
+  }
+
+  #emit(type: string): void {
+    this.dispatchEvent(new CustomEvent(type, { bubbles: true, detail: { rank: this.#rank } }));
+  }
+}
