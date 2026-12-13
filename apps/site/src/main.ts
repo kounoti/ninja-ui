@@ -122,30 +122,37 @@ const ARRIVE_MS = 700;
 /** 満ちてから、最初に戻るまで。花火が終わるのを待つ */
 const LOAD_REST_MS = 4400;
 
-/** 知らせる部屋で切り替えて見せる、お知らせの部品 */
-const TOASTS: { key: string; label: string; traits: string[] }[] = [
+/** 知らせる部屋で切り替えて見せる、お知らせの型。同じ部品の見た目違い(variant)も、1 つの型として並べる */
+const TOASTS: { key: string; variant?: string; label: string; appear: string; leave: string }[] = [
   {
     key: "kounoti/toast-yabumi",
     label: "矢文",
-    traits: ["矢が飛ぶ", "刺さって揺れる", "自分で消える"],
+    appear: "矢が飛んできて、刺さって揺れる",
+    leave: "しばらくすると、すっと消える",
   },
   {
     key: "kounoti/toast-kemuri",
-    label: "煙玉",
-    traits: ["×で閉じる", "煙玉が割れる", "煙が晴れると消える"],
+    variant: "moku",
+    label: "煙玉(煙)",
+    appear: "その場に、ぽんと出る",
+    leave: "足元で煙玉が割れ、煙が晴れると消えている",
+  },
+  {
+    key: "kounoti/toast-kemuri",
+    variant: "pon",
+    label: "煙玉(ぽん)",
+    appear: "その場に、ぽんと出る",
+    leave: "墨の縁の白い丸が、はじけて消える",
   },
   {
     key: "kimatata/toast-makimono",
     label: "巻物",
-    traits: ["軸から引き出す", "紙面に文が出る", "巻き戻る"],
+    appear: "軸から紙を引き出して、文を見せる",
+    leave: "紙が軸へ巻き戻る",
   },
 ];
-
-/** 知らせる部屋。弓を引き切るまでと、矢が届くのに要る引き具合 */
-const PULL_MS = 900;
-const REACH_MIN = 0.35;
-/** 刺さったまま残す矢文の数 */
-const NOTES_MAX = 3;
+/** 部屋に入ってから、見本の知らせを出すまで。刷毛が通り過ぎるのを待つ */
+const TOAST_DEMO_MS = 900;
 
 /** 押す部屋。墨龍を呼んだ後、次に呼べるまで */
 const DRAGON_REST_MS = 9000;
@@ -188,15 +195,12 @@ let combo = 0;
 let lastPress = 0;
 /** 墨龍を次に呼べる時刻 */
 let dragonReadyAt = 0;
-/** 知らせる部屋で放った矢文の数と、刺さったまま残っている文 */
+/** 知らせる部屋で出した知らせの数 */
 let shots = 0;
-const notes: string[] = [];
-/** いま選んでいるお知らせの部品の番号と、最後に放った文 */
+/** いま選んでいるお知らせの型の番号と、最後に出した文 */
 let toastAt = 0;
 let toastText = "保存しました";
-/** 弓を引き始めた時刻。引いていない時は 0 */
-let pullStart = 0;
-let pullFrame = 0;
+let toastTimer: ReturnType<typeof setTimeout> | undefined;
 let sealTimer: ReturnType<typeof setTimeout> | undefined;
 /** 待つ部屋の、進み具合(0〜100)と、叩いて上がった勢い */
 let load = 0;
@@ -386,34 +390,26 @@ function hideSeal(): void {
   seal.classList.remove("on");
 }
 
-function showNotes(): void {
-  const place = document.getElementById("notes");
-  if (!place) return;
-  place.replaceChildren(
-    ...notes.map((text) => {
-      const item = document.createElement("li");
-      item.textContent = text;
-      return item;
-    }),
-  );
-}
+type Toast = HTMLElement & { show?: () => void };
 
-/** 選んでいるお知らせの部品を、台に置き直す。名前と特徴の札も合わせる */
-function showToastKind(): void {
+/** 選んでいるお知らせの型を、台に置き直す。名前と、出方・消え方の札も合わせる。delay の後に、見本を 1 度出す */
+function showToastKind(delay: number): void {
+  clearTimeout(toastTimer);
   const choice = TOASTS[toastAt];
   const lab = choice ? findLab(choice.key) : undefined;
   const slot = document.getElementById("toast-slot");
   if (!choice || !lab || !slot) return;
 
-  const toast = document.createElement(lab.tag);
+  const toast = document.createElement(lab.tag) as Toast;
   toast.id = "toast";
+  if (choice.variant) toast.setAttribute("variant", choice.variant);
   toast.textContent = toastText;
   slot.replaceChildren(toast);
 
   const name = document.getElementById("toast-name");
-  if (name) name.textContent = lab.dir;
+  if (name) name.textContent = choice.variant ? `${lab.dir}(${choice.variant})` : lab.dir;
   document.getElementById("toast-traits")?.replaceChildren(
-    ...choice.traits.map((text) => {
+    ...[`出方:${choice.appear}`, `消え方:${choice.leave}`].map((text) => {
       const item = document.createElement("li");
       item.textContent = text;
       return item;
@@ -429,73 +425,22 @@ function showToastKind(): void {
       return button;
     }),
   );
+  toastTimer = setTimeout(() => {
+    if (toast.isConnected) toast.show?.();
+  }, delay);
 }
 
-/** 弓の引き具合(0〜1)を、絵に映す */
-function setPull(pull: number): void {
-  const y = 30 + pull * 18;
-  document.getElementById("bow-string")?.setAttribute("points", `5,30 28,${y} 51,30`);
-  const shaft = document.getElementById("bow-shaft");
-  shaft?.setAttribute("y1", String(y));
-  shaft?.setAttribute("y2", String(y - 26));
-}
-
-function startPull(): void {
-  cancelAnimationFrame(pullFrame);
-  pullStart = performance.now();
-  const draw = (): void => {
-    setPull(Math.min(1, (performance.now() - pullStart) / PULL_MS));
-    pullFrame = requestAnimationFrame(draw);
-  };
-  draw();
-}
-
-/** 弓を離す。引いた分(0〜1)を返す。引いていなければ -1 */
-function endPull(): number {
-  cancelAnimationFrame(pullFrame);
-  if (!pullStart) return -1;
-  const power = Math.min(1, (performance.now() - pullStart) / PULL_MS);
-  pullStart = 0;
-  setPull(0);
-  return power;
-}
-
-/** 矢文を放つ。引きが浅いと、手前に落ちる。文が空なら、今の文のまま放つ */
-function loose(power: number): void {
-  const index = current;
-  const toast = document.getElementById("toast") as (HTMLElement & { show?: () => void }) | null;
-  const bow = document.getElementById("bow");
-  const input = document.getElementById("say-text");
-  if (!toast || !bow) return;
-  const from = centerOf(bow);
-  const to = centerOf(toast);
-
-  if (power < REACH_MIN) {
-    const x = from.x + (to.x - from.x) * 0.5 - 70;
-    const y = from.y - 6;
-    fx.arrow(from.x, from.y - 14, x, y, () => {
-      if (current === index) fx.word(x, y - 20, "届かない…");
-    });
-    return;
-  }
-
-  const said = input instanceof HTMLInputElement ? input.value.trim() : "";
-  if (input instanceof HTMLInputElement) input.value = "";
-  fx.arrow(from.x, from.y - 14, to.x, to.y, () => {
-    if (current !== index) return;
-    // 矢が飛んでいる間に部品を切り替えた時は、今の部品に届ける
-    const target = document.getElementById("toast") as typeof toast;
-    if (!target) return;
-    if (said) toastText = said;
-    target.textContent = toastText;
-    target.show?.();
-    shots += 1;
-    notes.unshift(toastText);
-    notes.length = Math.min(notes.length, NOTES_MAX);
-    showNotes();
-    const shown = document.getElementById("shots");
-    if (shown) shown.textContent = String(shots);
-  });
+/** 選んでいる型で、知らせを出す */
+function notify(text: string): void {
+  clearTimeout(toastTimer);
+  const toast = document.getElementById("toast") as Toast | null;
+  if (!toast) return;
+  toastText = text;
+  toast.textContent = text;
+  toast.show?.();
+  shots += 1;
+  const shown = document.getElementById("shots");
+  if (shown) shown.textContent = String(shots);
 }
 
 function showLoad(): void {
@@ -656,9 +601,8 @@ function render(index: number): void {
 
   stopLoading();
   hideSeal();
-  endPull();
-  showNotes();
-  if (room.id === "shiraseru") showToastKind();
+  clearTimeout(toastTimer);
+  if (room.id === "shiraseru") showToastKind(TOAST_DEMO_MS);
   combo = 0;
   if (room.id === "osu") showRanks();
   if (room.id === "matsu") startLoading();
@@ -749,41 +693,17 @@ roomEl.addEventListener("click", (event) => {
   const kind = target.closest<HTMLElement>("[data-toast]");
   if (kind) {
     toastAt = Number(kind.dataset.toast);
-    showToastKind();
+    showToastKind(120);
     return;
   }
   const chip = target.closest<HTMLElement>("[data-say]");
-  const input = document.getElementById("say-text");
-  if (chip && input instanceof HTMLInputElement) {
-    input.value = chip.dataset.say ?? "";
-    return;
-  }
-  // キーボードで弓を押した時は、引き切った強さで放つ
-  if (target.closest("#bow") && event.detail === 0) {
-    loose(1);
+  if (chip?.dataset.say) {
+    notify(chip.dataset.say);
     return;
   }
   const copy = target.closest<HTMLElement>("#copy");
   if (copy) copyCommand(copy);
 });
-
-roomEl.addEventListener("submit", (event) => {
-  event.preventDefault();
-  loose(1);
-});
-
-roomEl.addEventListener("pointerdown", (event) => {
-  const bow = event.target instanceof Element ? event.target.closest<HTMLElement>("#bow") : null;
-  if (!bow) return;
-  // 指が弓の外へ出ても、離した事を受け取れるようにする
-  if (event.isTrusted) bow.setPointerCapture(event.pointerId);
-  startPull();
-});
-roomEl.addEventListener("pointerup", () => {
-  const power = endPull();
-  if (power >= 0) loose(power);
-});
-roomEl.addEventListener("pointercancel", endPull);
 
 nin.addEventListener("found", catchNinja);
 

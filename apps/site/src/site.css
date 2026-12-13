@@ -300,134 +300,6 @@ labs-kounoti-loader-shuriken {
   min-block-size: 4.2rem;
   max-inline-size: 100%;
 }
-.notes {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 6px 14px;
-  min-block-size: 24px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  font-size: 12px;
-}
-.notes li {
-  position: relative;
-  padding: 2px 8px 2px 16px;
-  border: 1px solid var(--fg);
-  border-radius: 2px;
-  rotate: -2deg;
-}
-.notes li:nth-child(2n) {
-  rotate: 2.5deg;
-}
-/* 文に刺さった矢 */
-.notes li::before {
-  content: "";
-  position: absolute;
-  inset-inline-start: -12px;
-  inset-block-start: calc(50% - 1px);
-  inline-size: 22px;
-  block-size: 2px;
-  background: var(--ac);
-  rotate: -24deg;
-}
-.say {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-/* 短冊。上に紐を通す穴がある */
-.tanzaku {
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 6px 12px 6px 22px;
-  border: 1.5px solid var(--fg);
-  border-inline-start: 6px solid var(--ac);
-  background: #fbf7ee;
-  box-shadow: 3px 3px 0 var(--fg);
-  cursor: text;
-}
-.tanzaku::before {
-  content: "";
-  position: absolute;
-  inset-inline-start: 6px;
-  inset-block-start: calc(50% - 3px);
-  inline-size: 6px;
-  block-size: 6px;
-  border: 1.5px solid var(--fg);
-  border-radius: 50%;
-}
-.tanzaku span {
-  font-family: "Shippori Mincho B1", serif;
-  font-weight: 800;
-  color: var(--ac);
-}
-.tanzaku input {
-  inline-size: min(40vw, 200px);
-  min-inline-size: 0;
-  padding: 4px 0;
-  border: 0;
-  background: transparent;
-  color: var(--sumi);
-  font: inherit;
-  font-family: "Shippori Mincho B1", serif;
-  font-weight: 500;
-  font-size: 17px;
-  letter-spacing: 0.08em;
-  user-select: text;
-  cursor: text;
-  outline: none;
-}
-.tanzaku input::placeholder {
-  color: var(--sumi);
-  opacity: 0.45;
-}
-.tanzaku:focus-within {
-  outline: 2px solid var(--ac);
-  outline-offset: 3px;
-}
-/* 弓。長く押すと弦が引かれる */
-.bow {
-  flex: none;
-  inline-size: 72px;
-  block-size: 72px;
-  padding: 4px;
-  border: 0;
-  border-radius: 50%;
-  background: transparent;
-  color: var(--fg);
-  cursor: grab;
-  touch-action: none;
-  -webkit-touch-callout: none;
-}
-.bow:active {
-  cursor: grabbing;
-}
-.bow svg {
-  display: block;
-  inline-size: 100%;
-  block-size: 100%;
-  overflow: visible;
-}
-.bow .limb {
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 4;
-  stroke-linecap: round;
-}
-.bow .string {
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.2;
-}
-.bow .shaft {
-  stroke: var(--ac);
-  stroke-width: 2.5;
-  stroke-linecap: round;
-}
 .chips {
   display: flex;
   flex-wrap: wrap;
@@ -435,14 +307,21 @@ labs-kounoti-loader-shuriken {
   gap: 8px;
 }
 .chips button {
-  padding: 5px 12px;
-  border: 1px solid var(--fg);
+  padding: 9px 16px;
+  border: 1.5px solid var(--fg);
   border-radius: 999px;
   background: transparent;
   color: var(--fg);
   font: inherit;
-  font-size: 13px;
+  font-size: 14px;
+  font-weight: 700;
   cursor: pointer;
+}
+.ask {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
 }
 
 /* 待つ部屋。手裏剣を叩いて急がせる */
@@ -572,7 +451,7 @@ labs-kounoti-loader-shuriken {
   opacity: 0.7;
 }
 
-:is(.cmd, .nav button, .bow, .chips button, .kinds button, .hurry):focus-visible {
+:is(.cmd, .nav button, .chips button, .kinds button, .hurry):focus-visible {
   outline: 2px solid var(--ac);
   outline-offset: 3px;
 }
@@ -941,13 +820,6 @@ labs-kounoti-loader-shuriken {
   .dark .hero {
     padding-inline: 18px;
     max-inline-size: 100%;
-  }
-  .tanzaku input {
-    inline-size: 38vw;
-  }
-  .bow {
-    inline-size: 60px;
-    block-size: 60px;
   }
   .loaders {
     gap: 24px;
