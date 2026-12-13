@@ -17,7 +17,7 @@ ninja-ui/
 │  └─ wordpress/            WordPress のブロックのプラグイン(これから)
 ├─ apps/
 │  ├─ playground/           確認環境(ビフォー/アフター、触り比べ)
-│  └─ site/                 デモサイト(これから)
+│  └─ site/                 デモサイトの入口(仮の版)
 ├─ fixtures/before-site/    ビフォーに使う、架空の観光サイト
 ├─ tools/                   new-lab、promote、check-deps、check-labs
 └─ docs/
@@ -94,9 +94,9 @@ core は labs を読みません。試作を消したり直したりしても、
 
 ## これから足す物
 
-| 物                   | 中身                                                                                  |
-| -------------------- | ------------------------------------------------------------------------------------- |
-| `packages/wordpress` | 動的なブロック(`@wordpress/scripts`、`block.json`)。`wp-env` と Playground で確かめる |
-| `apps/site`          | デモサイト(Astro)。部品の一覧、由来、ビフォー/アフター                                |
-| 配布                 | core のビルド(ESM と、`<script>` 1 行で使える 1 枚)、Changesets、size-limit           |
-| 検査                 | Playwright と axe-core で、実際のブラウザでの動きと a11y                              |
+| 物                   | 中身                                                                                                                |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `packages/wordpress` | 動的なブロック(`@wordpress/scripts`、`block.json`)。`wp-env` と Playground で確かめる                               |
+| `apps/site` の続き   | 部品の一覧、由来、ビフォー/アフターのページ(Astro の予定)。入口は出来ている([site-entrance.md](./site-entrance.md)) |
+| 配布                 | core のビルド(ESM と、`<script>` 1 行で使える 1 枚)、Changesets、size-limit                                         |
+| 検査                 | Playwright と axe-core で、実際のブラウザでの動きと a11y                                                            |

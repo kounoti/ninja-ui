@@ -199,6 +199,19 @@ describe("kakure-ninja", () => {
     expect(el.shadowRoot?.activeElement).toBe(el.shadowRoot?.querySelector(".body"));
   });
 
+  it("自分から引っ込んだ時も、次に顔を出した時に、焦点を戻す", () => {
+    const el = mount(`<${TAG} rank="chunin"><p>中身</p></${TAG}>`);
+    vi.advanceTimersByTime(1000);
+    ninja(el).focus();
+    vi.advanceTimersByTime(3200);
+    expect(ninja(el).classList.contains("out")).toBe(false);
+    // ブラウザは、見えなくなった忍者から焦点を外す
+    ninja(el).blur();
+    vi.advanceTimersByTime(1200);
+    expect(ninja(el).classList.contains("out")).toBe(true);
+    expect(el.shadowRoot?.activeElement).toBe(ninja(el));
+  });
+
   it("利用者が他へ焦点を移していたら、奪い返さない", () => {
     document.body.innerHTML = `<${TAG} rank="jonin"><p>中身</p></${TAG}><button id="next">次</button>`;
     const el = document.body.firstElementChild as KakureNinja;

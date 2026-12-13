@@ -86,7 +86,7 @@ packages/
   wordpress/   WordPress のブロックのプラグイン(これから)
 apps/
   playground/  確認環境。ビフォー/アフターと触り比べ
-  site/        デモサイト(これから)
+  site/        デモサイトの入口(仮の版)
 fixtures/
   before-site/ ビフォーに使う、架空の観光サイト
 tools/         ひな形、採用、依存の向きの確認
@@ -112,6 +112,7 @@ labs で発散 → 触り比べ → 採用(promote) → core で磨く → 提�
 | [docs/workflow.md](./docs/workflow.md)                       | 発散から採用までの進め方、ブランチ                   |
 | [docs/component-checklist.md](./docs/component-checklist.md) | 採用した部品が満たす条件                             |
 | [docs/shared-ideas.md](./docs/shared-ideas.md)               | 色や動きの参考(強制しない)                           |
+| [docs/site-entrance.md](./docs/site-entrance.md)             | デモサイトの入口の作り(仮の版)                       |
 | [docs/decisions/](./docs/decisions/)                         | 決めたことと、その理由                               |
 
 ## コマンド

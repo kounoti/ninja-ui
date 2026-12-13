@@ -48,7 +48,7 @@ describe("progress-tsunawatari", () => {
     );
   });
 
-  it("着いた時に 1 回だけ知らせ、戻ると次も知らせる", () => {
+  it("着いた時に 1 回だけ知らせ、戻ると次も知らせる", async () => {
     const el = mount(`<${TAG} value="90"></${TAG}>`);
     let arrived = 0;
     el.addEventListener("arrive", () => {
@@ -58,10 +58,25 @@ describe("progress-tsunawatari", () => {
     expect(el.hasAttribute("done")).toBe(true);
     el.setAttribute("value", "100");
     el.setAttribute("max", "100");
+    await Promise.resolve();
     expect(arrived).toBe(1);
     el.setAttribute("value", "0");
     expect(el.hasAttribute("done")).toBe(false);
     el.setAttribute("value", "100");
+    await Promise.resolve();
     expect(arrived).toBe(2);
+  });
+
+  it("value と max を続けて書き換える途中で、着いた事にしない", async () => {
+    const el = mount(`<${TAG} value="10"></${TAG}>`);
+    let arrived = 0;
+    el.addEventListener("arrive", () => {
+      arrived += 1;
+    });
+    el.setAttribute("value", "150");
+    el.setAttribute("max", "300");
+    await Promise.resolve();
+    expect(arrived).toBe(0);
+    expect(el.hasAttribute("done")).toBe(false);
   });
 });

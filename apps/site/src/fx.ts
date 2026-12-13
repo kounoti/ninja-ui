@@ -13,7 +13,6 @@ const LIGHT = "#f7f2e9";
 const SHU = "#c7483b";
 const GOLD = "#e0b860";
 
-/** 手裏剣が飛んで刺さるまでの秒 */
 /** 墨の刷毛が横切る秒 */
 const BRUSH_SEC = 0.95;
 /** 墨龍が現れてから、戻って消えるまでの秒 */
@@ -24,7 +23,7 @@ const DRAGON_GAP = 0.05;
 /** 墨龍が泳ぐ道のりの長さ(角度)。8 の字を 2 周する */
 const DRAGON_PATH = Math.PI * 4;
 /** 夜空が出ている秒 */
-const NIGHT_SEC = 3.6;
+const NIGHT_SEC = 4.6;
 const NIGHT = "#0c0a12";
 const STAIN_MAX = 26;
 
@@ -131,8 +130,6 @@ export interface Fx {
   brush(onCovered: () => void, onDone: () => void): void;
   /** 部屋に漂う物を替える */
   ambient(kind: Ambient): void;
-  /** 地の色が変わった時などに、描き直す */
-  redraw(): void;
 }
 
 function random(min: number, max: number): number {
@@ -549,7 +546,7 @@ export function createFx(canvas: HTMLCanvasElement, stage: HTMLElement): Fx {
     particles = particles.filter((p) => {
       p.age += dt;
       if (p.age > p.life) return false;
-      if (p.age >= 0) drawParticle(c, p, dt);
+      drawParticle(c, p, dt);
       return true;
     });
     c.globalAlpha = 1;
@@ -677,6 +674,5 @@ export function createFx(canvas: HTMLCanvasElement, stage: HTMLElement): Fx {
       }
       kick();
     },
-    redraw: kick,
   };
 }

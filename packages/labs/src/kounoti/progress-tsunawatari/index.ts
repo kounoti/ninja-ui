@@ -227,6 +227,10 @@ export default class ProgressTsunawatari extends HTMLElement {
 
   /** 中の文が後から入った時や、書き換わった時に、読み直す */
   #watch = new MutationObserver(() => this.#apply());
+  /** 今の「着いた」を、もう知らせたか */
+  #told = false;
+  /** 知らせる前の、確かめ待ちか */
+  #telling = false;
 
   constructor() {
     super();
@@ -260,8 +264,19 @@ export default class ProgressTsunawatari extends HTMLElement {
     this.setAttribute("aria-valuenow", String(value));
     this.style.setProperty("--p", String(value / max));
     const arrived = value >= max;
-    const was = this.hasAttribute("done");
     this.toggleAttribute("done", arrived);
-    if (arrived && !was) this.dispatchEvent(new CustomEvent("arrive", { bubbles: true }));
+    if (!arrived) {
+      this.#told = false;
+      return;
+    }
+    if (this.#told || this.#telling) return;
+    // value と max を続けて書き換える途中では、知らせない。書き換えが済んでから確かめる
+    this.#telling = true;
+    queueMicrotask(() => {
+      this.#telling = false;
+      if (this.#told || !this.isConnected || !this.hasAttribute("done")) return;
+      this.#told = true;
+      this.dispatchEvent(new CustomEvent("arrive", { bubbles: true }));
+    });
   }
 }

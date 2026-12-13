@@ -127,7 +127,7 @@ const LOAD_TICK_MS = 100;
 /** 忍者が城に着いて、旗が上がるまで(部品の動きの長さ) */
 const ARRIVE_MS = 700;
 /** 満ちてから、最初に戻るまで。花火が終わるのを待つ */
-const LOAD_REST_MS = 4400;
+const LOAD_REST_MS = 4800;
 
 /** 知らせる部屋で切り替えて見せる、お知らせの型。同じ部品の見た目違い(variant)も、1 つの型として並べる */
 const TOASTS: { key: string; variant?: string; label: string; appear: string; leave: string }[] = [

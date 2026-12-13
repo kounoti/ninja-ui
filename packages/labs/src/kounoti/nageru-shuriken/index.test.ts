@@ -248,7 +248,30 @@ describe("nageru-shuriken", () => {
     vi.advanceTimersByTime(2000);
     expect(hit).not.toHaveBeenCalled();
 
+    const thrown = vi.spyOn(el, "throwAt");
     click(far, 10, 10);
-    expect(stars(el)).toHaveLength(1);
+    expect(thrown).not.toHaveBeenCalled();
+  });
+
+  it("外すと、残っていた手裏剣も片付ける", () => {
+    const el = mount(`<${TAG}></${TAG}>`);
+    const parent = el.parentElement as HTMLElement;
+    el.throwAt(40, 30);
+    vi.advanceTimersByTime(FLIGHT);
+    el.throwAt(60, 30);
+    el.remove();
+    parent.append(el);
+    expect(stars(el)).toHaveLength(0);
+  });
+
+  it("飛んでいる間に消した手裏剣は、刺さった知らせを出さず、揺らさない", () => {
+    const el = mount(`<${TAG}></${TAG}>`);
+    const hit = vi.fn();
+    el.addEventListener("hit", hit);
+    el.throwAt(40, 30);
+    el.clear();
+    vi.advanceTimersByTime(FLIGHT);
+    expect(hit).not.toHaveBeenCalled();
+    expect(body(el).classList.contains("shake")).toBe(false);
   });
 });
