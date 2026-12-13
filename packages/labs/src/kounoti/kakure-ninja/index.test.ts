@@ -220,7 +220,10 @@ describe("kakure-ninja", () => {
     expect(el.getAttribute("style") ?? "").not.toContain("--");
 
     const css = el.shadowRoot?.querySelector("style")?.textContent ?? "";
-    const hostRules = [...css.matchAll(/:host[^{]*\{([^}]*)\}/g)].map((rule) => rule[1]);
+    // host そのものに当たる規則だけを見る(:host の後ろに、内側の要素が続く規則は除く)
+    const hostRules = [...css.matchAll(/:host(?:\([^)]*\))?\s*\{([^}]*)\}/g)].map(
+      (rule) => rule[1],
+    );
     expect(hostRules.length).toBeGreaterThan(0);
     for (const body of hostRules) expect(body).not.toMatch(/(^|[\s;])--[\w-]+\s*:/);
   });
@@ -408,5 +411,31 @@ describe("kakure-ninja", () => {
     el.setAttribute("place", "inside");
     vi.advanceTimersByTime(1200);
     expect(ninja(el).classList.contains("out")).toBe(true);
+  });
+
+  it("内側では、枠を、包んだ物の枠線の内側に合わせる。外側では、枠線の外側に合わせる", () => {
+    const el = mount(
+      `<${TAG} rank="genin" place="inside"><p style="border: 3px solid; border-radius: 10px">中身</p></${TAG}>`,
+    );
+    const target = el.firstElementChild as HTMLElement;
+    Object.defineProperties(el, {
+      clientWidth: { get: () => 300 },
+      clientHeight: { get: () => 120 },
+    });
+    Object.defineProperties(target, {
+      offsetParent: { get: () => el },
+      offsetWidth: { get: () => 200 },
+      offsetHeight: { get: () => 80 },
+      offsetLeft: { get: () => 16 },
+      offsetTop: { get: () => 12 },
+    });
+    const frame = el.shadowRoot?.querySelector<HTMLElement>(".frame");
+    el.refit();
+    expect(frame?.style.inset).toBe("15px 87px 31px 19px");
+    expect(frame?.style.borderRadius).toBe("7px");
+
+    el.setAttribute("place", "outside");
+    expect(frame?.style.inset).toBe("12px 84px 28px 16px");
+    expect(frame?.style.borderRadius).toBe("");
   });
 });

@@ -26,7 +26,7 @@ import { prefersReducedMotion } from "@ninja-ui/core/shared/a11y";
  *   (どの縁も短ければ、s で出す)
  *
  * - `place`: outside(既定。縁の外側に出る)/ inside(縁の内側に出る)。
- *   inside は、箱の外へ何も出ない。代わりに、忍者が中身の手前に出て、その下の物は、出ている間は押せない。
+ *   inside は、箱の外へ何も出ない。包んだ物に枠線があれば、その内側の線から出る(枠線は手前に残る)。代わりに、忍者が中身の手前に出て、その下の物は、出ている間は押せない。
  *   中身が空でもよいので、画面に重ねて使える
  *   (この部品に `position: fixed; inset: 0; pointer-events: none` を書く)
  *
@@ -39,6 +39,9 @@ import { prefersReducedMotion } from "@ninja-ui/core/shared/a11y";
  *
  * 外から変えられる所: `--ninja-vermilion`(鉢巻の色)、`--ninja-ink`(墨の色)、`--ninja-paper`(紙の色)、
  * `--ninja-peek`(縁の外へ出る長さ。m の時の値で、既定は 26px。大きさに比例する)、part: `ninja`、`word`(出る文字)
+ *
+ * 左右の縁では、立ったまま横から覗く。位の目印(上忍の刀、中忍の鉢巻のたれ)が見える側に来るよう、
+ * 左右を反転する。
  *
  * 忍者は、包んだ最初の要素の縁に付く。縁の外だけが見える枠の中を滑るので、
  * 中身の大きさや背景には頼らない。
@@ -188,6 +191,17 @@ template.innerHTML = `
   .hole.bottom { top: 100%; --turn: 180deg; }
   .hole.left { right: 100%; }
   .hole.right { left: 100%; }
+  /*
+   * 左右の縁では、位の目印が見えている側に来るよう、左右を反転する。
+   * 上忍の目印は刀の柄(左上)、中忍の目印は鉢巻のたれ(右)。
+   * 外側では縁と同じ側の半分が、内側では縁と逆の側の半分が見える。
+   */
+  :host([showing="jonin"]) .hole.right,
+  :host([showing="jonin"]) .inside .hole.left,
+  :host([showing="chunin"]) .hole.left,
+  :host([showing="chunin"]) .inside .hole.right { --flip: -1; }
+  :host([showing="jonin"]) .inside .hole.right,
+  :host([showing="chunin"]) .inside .hole.left { --flip: 1; }
   /* 内側に出す時は、穴を縁の内側に開く。箱の外へは、何も出さない */
   .frame.inside { overflow: hidden; }
   .inside .hole.top { bottom: auto; top: 0; --turn: 180deg; }
@@ -235,7 +249,7 @@ template.innerHTML = `
     border: 2px solid var(--paper);
     border-radius: 50%;
     background: var(--dark);
-    scale: var(--k);
+    scale: calc(var(--k) * var(--flip, 1)) var(--k);
     rotate: var(--turn);
     visibility: hidden;
     pointer-events: auto;
@@ -606,16 +620,41 @@ export default class KakureNinja extends HTMLElement {
     return measurable ? target : null;
   }
 
-  /** 枠を、包んだ最初の要素の箱に重ねる。測れない時は、この部品の箱に重ねる */
+  /**
+   * 枠を、包んだ最初の要素の箱に重ねる。測れない時は、この部品の箱に重ねる。
+   * 内側に出す時は、枠線の内側の線に合わせる。枠線が忍者の手前に残り、壁の陰から覗く形になる。
+   */
   #overlay(): void {
     const target = this.#target();
+    const frame = this.#frame.style;
+    const line = this.#inside() ? getComputedStyle(target ?? this) : null;
+    const px = (value: string | undefined): number => Number.parseFloat(value ?? "") || 0;
+    const [top, right, bottom, left] = [
+      px(line?.borderTopWidth),
+      px(line?.borderRightWidth),
+      px(line?.borderBottomWidth),
+      px(line?.borderLeftWidth),
+    ] as [number, number, number, number];
     if (target) {
-      const right = this.clientWidth - target.offsetLeft - target.offsetWidth;
-      const bottom = this.clientHeight - target.offsetTop - target.offsetHeight;
-      this.#frame.style.inset = `${target.offsetTop}px ${right}px ${bottom}px ${target.offsetLeft}px`;
+      const fromRight = this.clientWidth - target.offsetLeft - target.offsetWidth;
+      const fromBottom = this.clientHeight - target.offsetTop - target.offsetHeight;
+      frame.inset = `${target.offsetTop + top}px ${fromRight + right}px ${fromBottom + bottom}px ${target.offsetLeft + left}px`;
     } else {
-      this.#frame.style.inset = "";
+      frame.inset = "";
     }
+    // 角の丸みも、枠線の内側の線に合わせる(px で書かれた丸みだけ)
+    const round = (value: string | undefined, a: number, b: number): number =>
+      value?.trim().endsWith("px") ? Math.max(0, px(value) - Math.max(a, b)) : 0;
+    const corners = [
+      round(line?.borderTopLeftRadius, top, left),
+      round(line?.borderTopRightRadius, top, right),
+      round(line?.borderBottomRightRadius, bottom, right),
+      round(line?.borderBottomLeftRadius, bottom, left),
+    ];
+    if (corners.every((corner) => corner === 0)) frame.borderRadius = "";
+    else if (corners.every((corner) => corner === corners[0]))
+      frame.borderRadius = `${corners[0]}px`;
+    else frame.borderRadius = corners.map((corner) => `${corner}px`).join(" ");
   }
 
   /**
