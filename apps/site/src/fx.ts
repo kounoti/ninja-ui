@@ -2,7 +2,7 @@
  * 舞台の上に重ねる絵(canvas)。
  *
  * 部品が担わない仕掛けを描く。部屋ごとに漂う物(木の葉、墨の雫、蛍、雨、金の埃)、
- * 投げた手裏剣、放った矢、墨のしぶきと染み、煙、丸太、桜吹雪と小判、秘伝の墨龍、
+ * 投げた手裏剣、墨のしぶきと染み、桜吹雪と小判、秘伝の墨龍、
  * 夜空と花火、部屋を替える時の墨の刷毛。
  * 描く物が無くなったら、描き直しを止める。
  */
@@ -13,13 +13,13 @@ const PAPER = "#f3ead8";
 const LIGHT = "#f7f2e9";
 const SHU = "#c7483b";
 const GOLD = "#e0b860";
+/** 小判の縁と、刻みの線 */
+const KOBAN_EDGE = "#8a5a16";
 
 /** 手裏剣が飛んで刺さるまでの秒 */
 const THROW_SEC = 0.24;
 /** 墨の刷毛が横切る秒 */
 const BRUSH_SEC = 0.95;
-/** 矢が飛んで届くまでの秒 */
-const ARROW_SEC = 0.42;
 /** 墨龍が現れてから、戻って消えるまでの秒 */
 const DRAGON_SEC = 6.5;
 /** 墨龍の体の節の数と、節の間隔(道のりの角度) */
@@ -77,6 +77,10 @@ interface Coin {
   y: number;
   vx: number;
   vy: number;
+  /** 傾きと、その回る速さ */
+  turn: number;
+  spin: number;
+  /** 裏返る動きの、始まりの位置 */
   phase: number;
   age: number;
   life: number;
@@ -118,14 +122,6 @@ interface Flying {
   t: number;
   onLand?: () => void;
 }
-interface Arrow {
-  fromX: number;
-  fromY: number;
-  toX: number;
-  toY: number;
-  t: number;
-  onLand?: () => void;
-}
 interface Dragon {
   t: number;
   onDone?: () => void;
@@ -160,8 +156,6 @@ export interface Fx {
   word(x: number, y: number, text: string): void;
   /** 桜吹雪と小判 */
   party(): void;
-  /** 矢を放つ。山なりに飛び、届いた時に onLand を呼ぶ */
-  arrow(fromX: number, fromY: number, toX: number, toY: number, onLand?: () => void): void;
   /** 秘伝の墨龍。画面の真ん中から現れ、8 の字に泳いで戻る。泳いでいる間に呼ぶと、何もせず false を返す */
   dragon(onDone?: () => void): boolean;
   /** 夜空に花火を上げる */
@@ -197,7 +191,6 @@ export function createFx(canvas: HTMLCanvasElement, stage: HTMLElement): Fx {
   let motes: Mote[] = [];
   let ambient: Ambient = "none";
   const stains: Stain[] = [];
-  const arrows: Arrow[] = [];
   let dragon: Dragon | null = null;
   /** 夜空が出てからの秒。出ていない時は -1 */
   let night = -1;
@@ -309,7 +302,7 @@ export function createFx(canvas: HTMLCanvasElement, stage: HTMLElement): Fx {
 
   function active(): boolean {
     const drifting = ambient !== "none" && !still();
-    const showing = arrows.length > 0 || dragon !== null || night >= 0;
+    const showing = dragon !== null || night >= 0;
     return particles.length > 0 || flying.length > 0 || brush !== null || drifting || showing;
   }
 
@@ -396,46 +389,6 @@ export function createFx(canvas: HTMLCanvasElement, stage: HTMLElement): Fx {
         return true;
       }
     }
-  }
-
-  /** 矢の、道のりの q(0〜1)での位置。山なりに飛ぶ */
-  function arrowAt(arrow: Arrow, q: number): [x: number, y: number] {
-    const far = Math.hypot(arrow.toX - arrow.fromX, arrow.toY - arrow.fromY);
-    const lift = Math.sin(Math.PI * q) * (50 + far * 0.18);
-    return [
-      arrow.fromX + (arrow.toX - arrow.fromX) * q,
-      arrow.fromY + (arrow.toY - arrow.fromY) * q - lift,
-    ];
-  }
-
-  function drawArrow(c: CanvasRenderingContext2D, arrow: Arrow, q: number, fg: string): void {
-    const [x, y] = arrowAt(arrow, q);
-    const [nx, ny] = arrowAt(arrow, q + 0.02);
-    c.save();
-    c.translate(x, y);
-    c.rotate(Math.atan2(ny - y, nx - x));
-    c.strokeStyle = fg;
-    c.lineWidth = 2.5;
-    c.beginPath();
-    c.moveTo(-40, 0);
-    c.lineTo(0, 0);
-    c.stroke();
-    c.fillStyle = fg;
-    c.beginPath();
-    c.moveTo(6, 0);
-    c.lineTo(-5, -5);
-    c.lineTo(-5, 5);
-    c.closePath();
-    c.fill();
-    c.fillStyle = SHU;
-    c.beginPath();
-    c.moveTo(-40, 0);
-    c.lineTo(-48, -6);
-    c.lineTo(-34, 0);
-    c.lineTo(-48, 6);
-    c.closePath();
-    c.fill();
-    c.restore();
   }
 
   /** 墨龍の、道のりの角度 a での位置。8 の字を描く */
@@ -559,6 +512,34 @@ export function createFx(canvas: HTMLCanvasElement, stage: HTMLElement): Fx {
     c.restore();
   }
 
+  /** 小判。縦に長い楕円に、横の刻みを入れる。flip は、裏返る途中の幅(0〜1) */
+  function drawKoban(c: CanvasRenderingContext2D, size: number, flip: number): void {
+    const w = Math.max(1.2, size * 0.62 * flip);
+    c.fillStyle = KOBAN_EDGE;
+    c.beginPath();
+    c.ellipse(0, 0, w + 1.6, size + 1.6, 0, 0, 7);
+    c.fill();
+    c.fillStyle = GOLD;
+    c.beginPath();
+    c.ellipse(0, 0, w, size, 0, 0, 7);
+    c.fill();
+    if (flip < 0.45) return;
+    c.strokeStyle = KOBAN_EDGE;
+    c.lineWidth = 1;
+    c.lineCap = "round";
+    for (const y of [-0.5, -0.25, 0.25, 0.5]) {
+      const half = w * 0.55 * Math.sqrt(1 - y * y);
+      c.beginPath();
+      c.moveTo(-half, y * size);
+      c.lineTo(half, y * size);
+      c.stroke();
+    }
+    c.fillStyle = "#fff3c4";
+    c.beginPath();
+    c.ellipse(-w * 0.3, -size * 0.62, w * 0.22, size * 0.12, -0.5, 0, 7);
+    c.fill();
+  }
+
   function drawParticle(c: CanvasRenderingContext2D, p: Particle, dt: number): void {
     const u = p.age / p.life;
     switch (p.kind) {
@@ -573,6 +554,40 @@ export function createFx(canvas: HTMLCanvasElement, stage: HTMLElement): Fx {
         c.fill();
         break;
       }
+      case "petal": {
+        p.y += p.vy * dt;
+        p.turn += p.spin * dt;
+        c.globalAlpha = u > 0.8 ? (1 - u) / 0.2 : 1;
+        c.save();
+        c.translate(p.x + Math.sin(p.age * p.sway + p.phase) * 30, p.y);
+        c.rotate(p.turn);
+        c.fillStyle = "#eba9a2";
+        c.beginPath();
+        c.ellipse(0, 0, p.size, p.size * 0.55, 0, 0, 7);
+        c.fill();
+        c.restore();
+        break;
+      }
+      case "coin": {
+        const floor = height - FLOOR;
+        p.vy += 1100 * dt;
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        p.turn += p.spin * dt;
+        if (p.y > floor) {
+          p.y = floor;
+          p.vy *= -0.45;
+          p.vx *= 0.7;
+          p.spin *= 0.5;
+        }
+        c.globalAlpha = u > 0.85 ? (1 - u) / 0.15 : 1;
+        c.save();
+        c.translate(p.x, p.y);
+        c.rotate(p.turn);
+        drawKoban(c, p.size, Math.abs(Math.cos(p.age * 7 + p.phase)));
+        c.restore();
+        break;
+      }
       case "word": {
         c.globalAlpha = u < 0.15 ? u / 0.15 : u > 0.7 ? (1 - u) / 0.3 : 1;
         c.font = '800 19px "Shippori Mincho B1", serif';
@@ -581,6 +596,10 @@ export function createFx(canvas: HTMLCanvasElement, stage: HTMLElement): Fx {
         const x = Math.max(60, Math.min(width - 60, p.x));
         c.fillText(p.text, x, p.y - (still() ? 0 : u * 34));
         break;
+      }
+      default: {
+        // 粒の種類を足した時に、描き方を書き忘れると、ここで型の検査が落ちる
+        p satisfies never;
       }
     }
   }
@@ -639,18 +658,6 @@ export function createFx(canvas: HTMLCanvasElement, stage: HTMLElement): Fx {
         dragon = null;
         d.onDone?.();
       }
-    }
-
-    for (let i = arrows.length - 1; i >= 0; i--) {
-      const arrow = arrows[i];
-      if (!arrow) continue;
-      arrow.t += dt / ARROW_SEC;
-      const q = Math.min(1, arrow.t);
-      drawArrow(c, arrow, q, fg);
-      if (q < 1) continue;
-      arrows.splice(i, 1);
-      burst(arrow.toX, arrow.toY, 6, fg, 120, 380);
-      arrow.onLand?.();
     }
 
     for (let i = flying.length - 1; i >= 0; i--) {
@@ -763,27 +770,41 @@ export function createFx(canvas: HTMLCanvasElement, stage: HTMLElement): Fx {
           size: random(5, 9),
         });
       }
-      for (let i = 0; i < 20; i++) {
+      // 小判。上で弾けて散り、後から、上の端からも降る
+      const burstX = width / 2;
+      const burstY = 84;
+      for (let i = 0; i < 16; i++) {
+        const angle = random(0, 6.28);
+        const speed = random(160, 420);
         particles.push({
-          kind: "coin",
-          x: width / 2 + random(-20, 20),
-          y: height * 0.45,
-          vx: random(-240, 240),
-          vy: random(-560, -260),
-          phase: random(0, 6.28),
+          kind: "dot",
+          x: burstX,
+          y: burstY,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed,
+          gravity: 500,
           age: 0,
-          life: random(2.6, 3.6),
-          size: random(7, 10),
+          life: random(0.35, 0.6),
+          size: random(1.8, 3.4),
+          color: GOLD,
         });
       }
-      kick();
-    },
-    arrow(fromX, fromY, toX, toY, onLand) {
-      if (still()) {
-        onLand?.();
-        return;
+      for (let i = 0; i < 46; i++) {
+        const burst = i < 28;
+        particles.push({
+          kind: "coin",
+          x: burst ? burstX + random(-24, 24) : random(0.06, 0.94) * width,
+          y: burst ? burstY : random(-420, -30),
+          vx: burst ? random(-0.55, 0.55) * width : random(-30, 30),
+          vy: burst ? random(-460, 40) : random(0, 160),
+          turn: random(-0.5, 0.5),
+          spin: random(-4, 4),
+          phase: random(0, 6.28),
+          age: 0,
+          life: random(3.4, 4.8),
+          size: random(10, 14),
+        });
       }
-      arrows.push({ fromX, fromY, toX, toY, t: 0, onLand });
       kick();
     },
     dragon(onDone) {

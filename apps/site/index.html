@@ -95,37 +95,17 @@
       <code class="part" id="toast-name"></code>
       <ul class="traits" id="toast-traits"></ul>
       <div class="hero">
-        <fieldset class="kinds" id="toast-kinds" aria-label="お知らせの出方"></fieldset>
+        <fieldset class="kinds" id="toast-kinds" aria-label="お知らせの型(出方と消え方)"></fieldset>
         <div class="toast-slot" id="toast-slot"></div>
-        <ul class="notes" id="notes" aria-label="刺さっている矢文"></ul>
-        <form class="say" id="say" data-ui>
-          <label class="tanzaku">
-            <span aria-hidden="true">文</span>
-            <input
-              id="say-text"
-              type="text"
-              maxlength="18"
-              autocomplete="off"
-              placeholder="短冊に書く"
-              aria-label="矢文に書く文"
-            />
-          </label>
-          <button class="bow" id="bow" type="button" aria-label="弓を引いて、矢文を放つ">
-            <svg viewBox="0 0 56 56" aria-hidden="true">
-              <path class="limb" d="M5 30 Q28 -6 51 30" />
-              <polyline class="string" id="bow-string" points="5,30 28,30 51,30" />
-              <line class="shaft" id="bow-shaft" x1="28" y1="30" x2="28" y2="4" />
-            </svg>
-          </button>
-        </form>
+        <p class="ask">知らせを選ぶと、上に出る</p>
         <div class="chips">
           <button type="button" data-say="敵襲!">敵襲!</button>
           <button type="button" data-say="夕飯ができた">夕飯ができた</button>
           <button type="button" data-say="任務完了">任務完了</button>
           <button type="button" data-say="殿がお呼びです">殿がお呼びです</button>
         </div>
-        <p class="tally" aria-live="polite">放った矢文 <span id="shots">0</span> 通</p>
-        <p class="hint">弓を長く押して引き、離すと放つ。引きが浅いと、届かない</p>
+        <p class="tally" aria-live="polite">出した知らせ <span id="shots">0</span> 通</p>
+        <p class="hint">出方と消え方は、上の札で選べる。同じ知らせを、型を替えて見比べられる</p>
       </div>
     </template>
 

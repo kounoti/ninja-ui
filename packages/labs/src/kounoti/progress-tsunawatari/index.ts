@@ -1,7 +1,7 @@
 /**
  * 綱渡りの進み表示(仮の案)。
  *
- * 綱の上を、忍者が城へ向かって走る。進んだ分だけ、綱が墨の色に変わる。
+ * 綱の上を、忍者が城へ向かって歩く。腕を、足と逆の向きに振る。進んだ分だけ、綱が墨の色に変わる。
  * 城に着く(value が max に届く)と、忍者が城に飛び込み、旗が上がる。
  *
  * 属性: `value`(今の値。無ければ、中の文の数字を読む)、`max`(既定 100)。
@@ -127,43 +127,57 @@ template.innerHTML = `
     translate: 14px -16px;
     opacity: 0;
   }
+  /* 少し前へ傾いて歩く。頭は、胴より前に出る */
   .head {
     position: absolute;
-    inset-inline-start: 7px;
+    inset-inline-start: 10px;
     inset-block-start: 0;
     inline-size: 12px;
     block-size: 12px;
     border-radius: 50%;
     background: var(--ink);
   }
+  /* 鉢巻 */
+  .head::before {
+    content: "";
+    position: absolute;
+    inset: 1.5px 0.5px auto 1px;
+    block-size: 2px;
+    border-radius: 1px;
+    background: var(--accent);
+  }
   .head::after {
     content: "";
     position: absolute;
-    inset: 4px 1px auto 3px;
+    inset: 4.5px 1px auto 4px;
     block-size: 3px;
     border-radius: 2px;
     background: var(--paper);
   }
-  .scarf {
-    position: absolute;
-    inset-inline-start: -3px;
-    inset-block-start: 8px;
-    inline-size: 12px;
-    block-size: 3px;
-    border-radius: 2px;
-    background: var(--accent);
-    transform-origin: 100% 50%;
-    animation: flutter var(--pace) ease-in-out infinite alternate;
-  }
   .torso {
     position: absolute;
     inset-inline-start: 9px;
-    inset-block-start: 11px;
-    inline-size: 8px;
-    block-size: 9px;
+    inset-block-start: 10px;
+    inline-size: 7px;
+    block-size: 10px;
     border-radius: 3px;
     background: var(--ink);
+    transform-origin: 50% 100%;
+    rotate: 12deg;
   }
+  /* 腕。肩から下げて、足と逆の向きに、前後へ振る */
+  .arm {
+    position: absolute;
+    inset-inline-start: 13.3px;
+    inset-block-start: 11.5px;
+    inline-size: 2.6px;
+    block-size: 10.5px;
+    border-radius: 2px;
+    background: var(--ink);
+    transform-origin: 50% 1.3px;
+    animation: swing var(--pace) ease-in-out infinite alternate-reverse;
+  }
+  .arm + .arm { animation-direction: alternate; }
   .leg {
     position: absolute;
     inset-inline-start: 11.5px;
@@ -178,11 +192,13 @@ template.innerHTML = `
   .leg + .leg { animation-direction: alternate-reverse; }
 
   @keyframes bob { 50% { translate: 0 -2px; } }
-  @keyframes flutter { from { rotate: -14deg; } to { rotate: 16deg; } }
+  @keyframes swing { from { rotate: 52deg; } to { rotate: -52deg; } }
   @keyframes step { from { rotate: 42deg; } to { rotate: -42deg; } }
 
   @media (prefers-reduced-motion: reduce) {
-    .ninja, .scarf, .leg { animation: none; }
+    .ninja, .arm, .leg { animation: none; }
+    .arm { rotate: -30deg; }
+    .arm + .arm { rotate: 30deg; }
     .ninja, .walked, .flag { transition: none; }
     .leg { rotate: 18deg; }
     .leg + .leg { rotate: -18deg; }
@@ -194,9 +210,10 @@ template.innerHTML = `
 <span class="flag" part="flag" aria-hidden="true"></span>
 <span class="castle" part="castle" aria-hidden="true"></span>
 <span class="ninja" part="ninja" aria-hidden="true">
-  <span class="scarf"></span>
-  <span class="head"></span>
   <span class="torso"></span>
+  <span class="arm"></span>
+  <span class="arm"></span>
+  <span class="head"></span>
   <span class="leg"></span>
   <span class="leg"></span>
 </span>
