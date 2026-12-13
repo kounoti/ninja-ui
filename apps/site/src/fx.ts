@@ -1,8 +1,10 @@
 /**
  * 舞台の上に重ねる絵(canvas)。
  *
- * 部品が担わない仕掛けを描く。木の葉、投げた手裏剣、墨のしぶき、煙、丸太、桜吹雪と小判、
- * 部屋を替える時の墨の刷毛。描く物が無くなったら、描き直しを止める。
+ * 部品が担わない仕掛けを描く。部屋ごとに漂う物(木の葉、墨の雫、蛍、雨、金の埃)、
+ * 投げた手裏剣、放った矢、墨のしぶきと染み、煙、丸太、桜吹雪と小判、秘伝の墨龍、
+ * 夜空と花火、部屋を替える時の墨の刷毛。
+ * 描く物が無くなったら、描き直しを止める。
  */
 
 const INK = "#201408";
@@ -17,8 +19,32 @@ const DEEP_SHU = "#7a1c1a";
 const THROW_SEC = 0.24;
 /** 墨の刷毛が横切る秒 */
 const BRUSH_SEC = 0.95;
+/** 矢が飛んで届くまでの秒 */
+const ARROW_SEC = 0.42;
+/** 墨龍が現れてから、戻って消えるまでの秒 */
+const DRAGON_SEC = 6.5;
+/** 墨龍の体の節の数と、節の間隔(道のりの角度) */
+const DRAGON_SEGS = 54;
+const DRAGON_GAP = 0.05;
+/** 墨龍が泳ぐ道のりの長さ(角度)。8 の字を 2 周する */
+const DRAGON_PATH = Math.PI * 4;
+/** 夜空が出ている秒 */
+const NIGHT_SEC = 3.6;
+const NIGHT = "#0c0a12";
 const STUCK_MAX = 12;
-const LEAVES = 14;
+const STAIN_MAX = 26;
+
+/** 部屋に漂う物。leaves = 木の葉 / drips = 墨の雫 / fireflies = 蛍 / rain = 雨 / dust = 金の埃 */
+export type Ambient = "none" | "leaves" | "drips" | "fireflies" | "rain" | "dust";
+
+const MOTE_COUNT: Record<Ambient, number> = {
+  none: 0,
+  leaves: 14,
+  drips: 5,
+  fireflies: 12,
+  rain: 28,
+  dust: 22,
+};
 const FLOOR = 62;
 
 interface Dot {
@@ -88,7 +114,8 @@ interface Word {
 }
 type Particle = Dot | Puff | Petal | Coin | Log | Word;
 
-interface Leaf {
+/** 漂う物の 1 つ。x は幅に対する割合、y は上からの px、fall は 1 秒に落ちる px(負なら上る) */
+interface Mote {
   x: number;
   y: number;
   size: number;
@@ -100,6 +127,11 @@ interface Leaf {
   color: string;
   alpha: number;
 }
+interface Stain {
+  x: number;
+  y: number;
+  blobs: [dx: number, dy: number, radius: number][];
+}
 interface Flying {
   fromX: number;
   fromY: number;
@@ -107,6 +139,18 @@ interface Flying {
   toY: number;
   t: number;
   onLand?: () => void;
+}
+interface Arrow {
+  fromX: number;
+  fromY: number;
+  toX: number;
+  toY: number;
+  t: number;
+  onLand?: () => void;
+}
+interface Dragon {
+  t: number;
+  onDone?: () => void;
 }
 interface Stuck {
   x: number;
@@ -128,8 +172,12 @@ interface Brush {
 }
 
 export interface Fx {
-  /** 墨のしぶき */
-  ink(x: number, y: number): void;
+  /** 墨のしぶき。power を上げると、多く、遠くへ散る */
+  ink(x: number, y: number, power?: number): void;
+  /** 壁に残る墨の染み */
+  stain(x: number, y: number): void;
+  /** 染みを拭き取る。墨龍と夜空も片付ける */
+  wipe(): void;
   /** 忍者が消える時の煙 */
   smoke(x: number, y: number): void;
   /** 変わり身の丸太 */
@@ -138,12 +186,18 @@ export interface Fx {
   word(x: number, y: number, text: string): void;
   /** 桜吹雪と小判 */
   party(): void;
+  /** 矢を放つ。山なりに飛び、届いた時に onLand を呼ぶ */
+  arrow(fromX: number, fromY: number, toX: number, toY: number, onLand?: () => void): void;
+  /** 秘伝の墨龍。画面の真ん中から現れ、8 の字に泳いで戻る。泳いでいる間に呼ぶと、何もせず false を返す */
+  dragon(onDone?: () => void): boolean;
+  /** 夜空に花火を上げる */
+  fireworks(): void;
   /** 手裏剣を投げる。刺さった時に onLand を呼ぶ */
   throwStar(x: number, y: number, onLand?: () => void): void;
   /** 墨の刷毛。画面が隠れた時に onCovered、通り過ぎたら onDone を呼ぶ */
   brush(onCovered: () => void, onDone: () => void): void;
-  /** 木の葉を舞わせるか */
-  leaves(on: boolean): void;
+  /** 部屋に漂う物を替える */
+  ambient(kind: Ambient): void;
   /** 地の色が変わった時などに、描き直す */
   redraw(): void;
 }
@@ -166,8 +220,13 @@ export function createFx(canvas: HTMLCanvasElement, stage: HTMLElement): Fx {
   let clock = 0;
 
   let particles: Particle[] = [];
-  let leafList: Leaf[] = [];
-  let leavesOn = false;
+  let motes: Mote[] = [];
+  let ambient: Ambient = "none";
+  const stains: Stain[] = [];
+  const arrows: Arrow[] = [];
+  let dragon: Dragon | null = null;
+  /** 夜空が出てからの秒。出ていない時は -1 */
+  let night = -1;
   const flying: Flying[] = [];
   const stuck: Stuck[] = [];
   let brush: Brush | null = null;
@@ -181,19 +240,71 @@ export function createFx(canvas: HTMLCanvasElement, stage: HTMLElement): Fx {
     kick();
   }
 
-  function newLeaf(anywhere: boolean): Leaf {
-    return {
+  /** 漂う物を 1 つ作る。anywhere なら画面のどこかに、そうでなければ端の外に置く */
+  function newMote(kind: Ambient, anywhere: boolean): Mote {
+    const base = {
       x: random(-0.1, 1.1),
       y: anywhere ? random(0, height) : -20,
-      size: random(5, 12),
-      fall: random(22, 52),
-      sway: random(0.6, 2),
       phase: random(0, 6.28),
       turn: random(0, 6.28),
-      spin: random(-1.2, 1.2),
-      color: Math.random() < 0.3 ? SHU : INK,
-      alpha: random(0.3, 0.65),
     };
+    switch (kind) {
+      case "drips":
+        return {
+          ...base,
+          x: random(0.04, 0.96),
+          // 落ちる間を空けるために、画面の上の遠くから始める
+          y: -random(40, height * 2.2),
+          size: random(3, 5.5),
+          fall: random(300, 460),
+          sway: 0,
+          spin: 0,
+          color: "",
+          alpha: 0.85,
+        };
+      case "fireflies":
+        return {
+          ...base,
+          y: anywhere ? random(0, height) : height + 20,
+          size: random(1.6, 2.8),
+          fall: -random(6, 18),
+          sway: random(0.4, 1.1),
+          spin: random(0.9, 2.2),
+          color: GOLD,
+          alpha: random(0.5, 0.95),
+        };
+      case "rain":
+        return {
+          ...base,
+          x: random(-0.1, 1.3),
+          size: random(12, 26),
+          fall: random(520, 820),
+          sway: 0,
+          spin: 0,
+          color: "",
+          alpha: random(0.14, 0.3),
+        };
+      case "dust":
+        return {
+          ...base,
+          size: random(0.9, 2.2),
+          fall: random(5, 14),
+          sway: random(0.3, 0.9),
+          spin: random(0.5, 1.4),
+          color: GOLD,
+          alpha: random(0.25, 0.6),
+        };
+      default:
+        return {
+          ...base,
+          size: random(5, 12),
+          fall: random(22, 52),
+          sway: random(0.6, 2),
+          spin: random(-1.2, 1.2),
+          color: Math.random() < 0.3 ? SHU : INK,
+          alpha: random(0.3, 0.65),
+        };
+    }
   }
 
   function burst(
@@ -223,7 +334,9 @@ export function createFx(canvas: HTMLCanvasElement, stage: HTMLElement): Fx {
   }
 
   function active(): boolean {
-    return particles.length > 0 || flying.length > 0 || brush !== null || (leavesOn && !still());
+    const drifting = ambient !== "none" && !still();
+    const showing = arrows.length > 0 || dragon !== null || night >= 0;
+    return particles.length > 0 || flying.length > 0 || brush !== null || drifting || showing;
   }
 
   function kick(): void {
@@ -231,6 +344,218 @@ export function createFx(canvas: HTMLCanvasElement, stage: HTMLElement): Fx {
     running = true;
     last = 0;
     requestAnimationFrame(frame);
+  }
+
+  /** 漂う物を 1 つ進めて描く。画面の外へ出たら false を返す */
+  function drawMote(c: CanvasRenderingContext2D, m: Mote, dt: number, fg: string): boolean {
+    m.y += m.fall * dt;
+    const floor = height - FLOOR;
+    switch (ambient) {
+      case "drips": {
+        const x = m.x * width;
+        if (m.y >= floor) {
+          burst(x, floor, 5, fg, 90, 520);
+          return false;
+        }
+        if (m.y < -10) return true;
+        c.globalAlpha = m.alpha;
+        c.fillStyle = fg;
+        c.beginPath();
+        c.moveTo(x, m.y - m.size * 3.2);
+        c.quadraticCurveTo(x + m.size * 1.1, m.y - m.size * 0.2, x, m.y + m.size);
+        c.quadraticCurveTo(x - m.size * 1.1, m.y - m.size * 0.2, x, m.y - m.size * 3.2);
+        c.fill();
+        return true;
+      }
+      case "fireflies": {
+        if (m.y < -20) return false;
+        const x = m.x * width + Math.sin(clock * m.sway + m.phase) * 46;
+        const y = m.y + Math.cos(clock * m.sway * 1.3 + m.phase) * 14;
+        const glow = 0.25 + 0.75 * Math.abs(Math.sin(clock * m.spin + m.phase));
+        c.fillStyle = m.color;
+        c.globalAlpha = m.alpha * glow * 0.16;
+        c.beginPath();
+        c.arc(x, y, m.size * 4.5, 0, 7);
+        c.fill();
+        c.globalAlpha = m.alpha * glow;
+        c.beginPath();
+        c.arc(x, y, m.size, 0, 7);
+        c.fill();
+        return true;
+      }
+      case "rain": {
+        if (m.y > height + 30) return false;
+        const x = m.x * width - m.y * 0.22;
+        c.globalAlpha = m.alpha;
+        c.strokeStyle = fg;
+        c.lineWidth = 1.2;
+        c.beginPath();
+        c.moveTo(x, m.y);
+        c.lineTo(x - m.size * 0.22, m.y + m.size);
+        c.stroke();
+        return true;
+      }
+      case "dust": {
+        if (m.y > height + 20) return false;
+        const x = m.x * width + Math.sin(clock * m.sway + m.phase) * 34;
+        c.globalAlpha = m.alpha * (0.45 + 0.55 * Math.abs(Math.sin(clock * m.spin + m.phase)));
+        c.fillStyle = m.color;
+        c.beginPath();
+        c.arc(x, m.y, m.size, 0, 7);
+        c.fill();
+        return true;
+      }
+      default: {
+        if (m.y > height + 20) return false;
+        m.turn += m.spin * dt;
+        c.save();
+        c.translate(m.x * width + Math.sin(clock * m.sway + m.phase) * 26, m.y);
+        c.rotate(m.turn);
+        c.globalAlpha = m.alpha;
+        c.fillStyle = m.color;
+        c.beginPath();
+        c.moveTo(-m.size, 0);
+        c.quadraticCurveTo(0, -m.size * 0.7, m.size, 0);
+        c.quadraticCurveTo(0, m.size * 0.7, -m.size, 0);
+        c.fill();
+        c.restore();
+        return true;
+      }
+    }
+  }
+
+  /** 矢の、道のりの q(0〜1)での位置。山なりに飛ぶ */
+  function arrowAt(arrow: Arrow, q: number): [x: number, y: number] {
+    const far = Math.hypot(arrow.toX - arrow.fromX, arrow.toY - arrow.fromY);
+    const lift = Math.sin(Math.PI * q) * (50 + far * 0.18);
+    return [
+      arrow.fromX + (arrow.toX - arrow.fromX) * q,
+      arrow.fromY + (arrow.toY - arrow.fromY) * q - lift,
+    ];
+  }
+
+  function drawArrow(c: CanvasRenderingContext2D, arrow: Arrow, q: number, fg: string): void {
+    const [x, y] = arrowAt(arrow, q);
+    const [nx, ny] = arrowAt(arrow, q + 0.02);
+    c.save();
+    c.translate(x, y);
+    c.rotate(Math.atan2(ny - y, nx - x));
+    c.strokeStyle = fg;
+    c.lineWidth = 2.5;
+    c.beginPath();
+    c.moveTo(-40, 0);
+    c.lineTo(0, 0);
+    c.stroke();
+    c.fillStyle = fg;
+    c.beginPath();
+    c.moveTo(6, 0);
+    c.lineTo(-5, -5);
+    c.lineTo(-5, 5);
+    c.closePath();
+    c.fill();
+    c.fillStyle = SHU;
+    c.beginPath();
+    c.moveTo(-40, 0);
+    c.lineTo(-48, -6);
+    c.lineTo(-34, 0);
+    c.lineTo(-48, 6);
+    c.closePath();
+    c.fill();
+    c.restore();
+  }
+
+  /** 墨龍の、道のりの角度 a での位置。8 の字を描く */
+  function dragonAt(a: number): [x: number, y: number] {
+    return [width / 2 + width * 0.42 * Math.sin(a), height * 0.46 + height * 0.3 * Math.sin(2 * a)];
+  }
+
+  function drawDragon(c: CanvasRenderingContext2D, d: Dragon, fg: string): void {
+    const size = Math.max(0.6, Math.min(1.4, Math.min(width, height) / 800));
+    const head = (d.t / DRAGON_SEC) * (DRAGON_PATH + DRAGON_SEGS * DRAGON_GAP);
+    const inside = (a: number): boolean => a >= 0 && a <= DRAGON_PATH;
+
+    // 尾から頭へ描く。体は、進む向きと直角に少しうねる
+    for (let i = DRAGON_SEGS - 1; i >= 1; i--) {
+      const a = head - i * DRAGON_GAP;
+      if (!inside(a)) continue;
+      const [x, y] = dragonAt(a);
+      const [nx, ny] = dragonAt(a + 0.01);
+      const turn = Math.atan2(ny - y, nx - x) + Math.PI / 2;
+      const wave = Math.sin(a * 9 - clock * 7) * 7 * size;
+      const px = x + Math.cos(turn) * wave;
+      const py = y + Math.sin(turn) * wave;
+      const radius = size * (5 + 21 * (1 - i / DRAGON_SEGS) ** 0.8);
+      c.globalAlpha = 0.94;
+      c.fillStyle = fg;
+      c.beginPath();
+      c.arc(px, py, radius, 0, 7);
+      c.fill();
+      if (i % 4 === 0) {
+        // 背びれ
+        c.beginPath();
+        c.moveTo(px + Math.cos(turn) * radius * 0.7, py + Math.sin(turn) * radius * 0.7);
+        c.lineTo(px + Math.cos(turn) * radius * 1.7, py + Math.sin(turn) * radius * 1.7);
+        c.lineTo(px + Math.cos(turn + 1) * radius, py + Math.sin(turn + 1) * radius);
+        c.closePath();
+        c.fill();
+        c.fillStyle = GOLD;
+        c.globalAlpha = 0.8;
+        c.beginPath();
+        c.arc(px, py, radius * 0.22, 0, 7);
+        c.fill();
+      }
+      if (Math.random() < 0.012) burst(px, py, 2, fg, 70, 260);
+    }
+
+    if (inside(head)) {
+      const [x, y] = dragonAt(head);
+      const [nx, ny] = dragonAt(head + 0.01);
+      const r = 30 * size;
+      c.save();
+      c.translate(x, y);
+      c.rotate(Math.atan2(ny - y, nx - x));
+      c.globalAlpha = 1;
+      c.fillStyle = fg;
+      c.strokeStyle = fg;
+      c.lineCap = "round";
+      // 頭と、前に伸びた口先
+      c.beginPath();
+      c.arc(0, 0, r, 0, 7);
+      c.fill();
+      c.beginPath();
+      c.ellipse(r * 0.9, 0, r * 0.85, r * 0.55, 0, 0, 7);
+      c.fill();
+      // 角
+      c.lineWidth = 5 * size;
+      for (const side of [-1, 1]) {
+        c.beginPath();
+        c.moveTo(-r * 0.2, side * r * 0.7);
+        c.quadraticCurveTo(-r * 1.1, side * r * 1.1, -r * 1.7, side * r * 1.6);
+        c.stroke();
+      }
+      // ひげ。泳ぎに合わせて揺れる
+      c.lineWidth = 2.5 * size;
+      for (const side of [-1, 1]) {
+        const sway = Math.sin(clock * 5 + side) * r * 0.4;
+        c.beginPath();
+        c.moveTo(r * 1.5, side * r * 0.3);
+        c.quadraticCurveTo(r * 2.4, side * r * 1.3 + sway, r * 1.2, side * r * 2 + sway);
+        c.stroke();
+      }
+      // 目
+      for (const side of [-1, 1]) {
+        c.fillStyle = GOLD;
+        c.beginPath();
+        c.arc(r * 0.45, side * r * 0.42, r * 0.2, 0, 7);
+        c.fill();
+        c.fillStyle = SOOT;
+        c.beginPath();
+        c.arc(r * 0.5, side * r * 0.42, r * 0.09, 0, 7);
+        c.fill();
+      }
+      c.restore();
+    }
+    c.globalAlpha = 1;
   }
 
   function drawStar(
@@ -260,34 +585,109 @@ export function createFx(canvas: HTMLCanvasElement, stage: HTMLElement): Fx {
     c.restore();
   }
 
+  /** 変わり身の丸太。樹皮の筋、節、切り株、年輪のある切り口を描く。原点は丸太の真ん中 */
   function drawLog(c: CanvasRenderingContext2D, log: Log, alpha: number): void {
     c.save();
     c.translate(log.x, log.y);
     c.rotate(log.turn);
     c.globalAlpha = alpha;
-    c.fillStyle = SOOT;
+    c.lineJoin = "round";
+    c.lineCap = "round";
+
+    // 枝の切り株
+    c.fillStyle = "#7a4d24";
+    c.strokeStyle = SOOT;
+    c.lineWidth = 1.6;
     c.beginPath();
-    c.roundRect(-27, -12, 54, 24, 6);
+    c.moveTo(-8, -10);
+    c.lineTo(-6.5, -16);
+    c.lineTo(0.5, -16);
+    c.lineTo(2, -10);
+    c.closePath();
     c.fill();
-    c.fillStyle = "#8a5a2b";
+    c.stroke();
+    c.fillStyle = "#e8cfa2";
+    c.lineWidth = 1;
     c.beginPath();
-    c.roundRect(-25, -10, 50, 20, 5);
+    c.ellipse(-3, -15.6, 3.2, 1.3, 0, 0, 7);
     c.fill();
-    c.fillStyle = "#6b4420";
-    c.fillRect(-12, -6, 16, 2);
-    c.fillRect(-2, 3, 14, 2);
-    c.fillStyle = SOOT;
+    c.stroke();
+
+    // 幹。上を明るく、下を暗くして、丸みを出す
+    const bark = c.createLinearGradient(0, -11, 0, 11);
+    bark.addColorStop(0, "#a9703a");
+    bark.addColorStop(0.45, "#8a5a2b");
+    bark.addColorStop(1, "#57371a");
+    c.fillStyle = bark;
+    c.lineWidth = 2;
     c.beginPath();
-    c.ellipse(21, 0, 7, 11.5, 0, 0, 7);
+    c.roundRect(-25, -11, 50, 22, 7);
     c.fill();
-    c.fillStyle = "#e2c79a";
+    c.stroke();
+
+    c.globalAlpha = alpha * 0.7;
+    c.strokeStyle = "#c9935a";
+    c.lineWidth = 1.4;
     c.beginPath();
-    c.ellipse(21, 0, 5, 9.5, 0, 0, 7);
-    c.fill();
-    c.strokeStyle = "#8a5a2b";
+    c.moveTo(-18, -7.5);
+    c.lineTo(10, -7.5);
+    c.stroke();
+    c.globalAlpha = alpha;
+
+    // 樹皮の筋
+    c.strokeStyle = "#4d2f14";
     c.lineWidth = 1.2;
     c.beginPath();
-    c.ellipse(21, 0, 2.4, 5, 0, 0, 7);
+    for (const [x, y, length] of [
+      [-20, -3.5, 8],
+      [-6, -4, 11],
+      [-17, 1, 5],
+      [0, 0.5, 10],
+      [-20.5, 5.5, 11],
+      [-2.5, 6, 9],
+      [-13, 8.5, 13],
+    ] as const) {
+      c.moveTo(x, y);
+      c.lineTo(x + length, y);
+    }
+    c.stroke();
+
+    // 節
+    c.fillStyle = "#4d2f14";
+    c.beginPath();
+    c.ellipse(-6.5, 1.5, 3.3, 2.4, 0, 0, 7);
+    c.fill();
+    c.fillStyle = "#24150a";
+    c.beginPath();
+    c.ellipse(-6.5, 1.5, 1.4, 1, 0, 0, 7);
+    c.fill();
+
+    // 切り口と年輪
+    c.fillStyle = "#e8cfa2";
+    c.strokeStyle = SOOT;
+    c.lineWidth = 2;
+    c.beginPath();
+    c.ellipse(23, 0, 7, 11, 0, 0, 7);
+    c.fill();
+    c.stroke();
+    c.strokeStyle = "#b98450";
+    c.lineWidth = 1;
+    for (const [rx, ry] of [
+      [4.8, 8],
+      [2.8, 4.8],
+    ] as const) {
+      c.beginPath();
+      c.ellipse(23, 0, rx, ry, 0, 0, 7);
+      c.stroke();
+    }
+    c.fillStyle = "#b98450";
+    c.beginPath();
+    c.ellipse(23, 0, 1, 1.8, 0, 0, 7);
+    c.fill();
+    c.strokeStyle = "#8a5a2b";
+    c.beginPath();
+    c.moveTo(23.5, -1);
+    c.lineTo(27, -7.5);
     c.stroke();
     c.restore();
   }
@@ -403,29 +803,61 @@ export function createFx(canvas: HTMLCanvasElement, stage: HTMLElement): Fx {
     c.clearRect(0, 0, width, height);
     const fg = dark() ? LIGHT : INK;
 
-    if (leavesOn && !still()) {
-      leafList = leafList.map((leaf) => {
-        leaf.y += leaf.fall * dt;
-        leaf.turn += leaf.spin * dt;
-        if (leaf.y > height + 20) return newLeaf(false);
-        const x = leaf.x * width + Math.sin(clock * leaf.sway + leaf.phase) * 26;
-        c.save();
-        c.translate(x, leaf.y);
-        c.rotate(leaf.turn);
-        c.globalAlpha = leaf.alpha;
-        c.fillStyle = leaf.color;
-        c.beginPath();
-        c.moveTo(-leaf.size, 0);
-        c.quadraticCurveTo(0, -leaf.size * 0.7, leaf.size, 0);
-        c.quadraticCurveTo(0, leaf.size * 0.7, -leaf.size, 0);
-        c.fill();
-        c.restore();
-        return leaf;
-      });
+    // 夜空。ページの上にかぶせて、花火を目立たせる
+    if (night >= 0) {
+      night += dt;
+      const fade = Math.min(1, night / 0.3) * Math.min(1, (NIGHT_SEC - night) / 0.7);
+      c.globalAlpha = Math.max(0, fade) * 0.88;
+      c.fillStyle = NIGHT;
+      c.fillRect(0, 0, width, height);
+      c.globalAlpha = 1;
+      if (night >= NIGHT_SEC) night = -1;
+    }
+
+    if (stains.length > 0) {
+      c.fillStyle = fg;
+      c.globalAlpha = 0.82;
+      for (const stain of stains) {
+        for (const [dx, dy, radius] of stain.blobs) {
+          c.beginPath();
+          c.arc(stain.x + dx, stain.y + dy, radius, 0, 7);
+          c.fill();
+        }
+      }
+      c.globalAlpha = 1;
+    }
+
+    if (ambient !== "none" && !still()) {
+      for (let i = 0; i < motes.length; i++) {
+        const mote = motes[i];
+        if (mote && !drawMote(c, mote, dt, fg)) motes[i] = newMote(ambient, false);
+      }
       c.globalAlpha = 1;
     }
 
     for (const star of stuck) drawStar(c, star.x, star.y, star.turn, fg);
+
+    if (dragon) {
+      const d = dragon;
+      d.t += dt;
+      drawDragon(c, d, fg);
+      if (d.t >= DRAGON_SEC) {
+        dragon = null;
+        d.onDone?.();
+      }
+    }
+
+    for (let i = arrows.length - 1; i >= 0; i--) {
+      const arrow = arrows[i];
+      if (!arrow) continue;
+      arrow.t += dt / ARROW_SEC;
+      const q = Math.min(1, arrow.t);
+      drawArrow(c, arrow, q, fg);
+      if (q < 1) continue;
+      arrows.splice(i, 1);
+      burst(arrow.toX, arrow.toY, 6, fg, 120, 380);
+      arrow.onLand?.();
+    }
 
     for (let i = flying.length - 1; i >= 0; i--) {
       const star = flying[i];
@@ -494,9 +926,26 @@ export function createFx(canvas: HTMLCanvasElement, stage: HTMLElement): Fx {
   motion.addEventListener("change", kick);
 
   return {
-    ink(x, y) {
+    ink(x, y, power = 1) {
       if (still()) return;
-      burst(x, y, 18, dark() ? LIGHT : INK, 260, 620);
+      burst(x, y, Math.round(18 * power), dark() ? LIGHT : INK, 260 * (0.7 + 0.3 * power), 620);
+      kick();
+    },
+    stain(x, y) {
+      const blobs: Stain["blobs"] = [[0, 0, random(9, 17)]];
+      for (let i = 0; i < 7; i++) {
+        const angle = random(0, 6.28);
+        const far = random(12, 44);
+        blobs.push([Math.cos(angle) * far, Math.sin(angle) * far * 0.8, random(1.5, 6)]);
+      }
+      stains.push({ x, y, blobs });
+      if (stains.length > STAIN_MAX) stains.shift();
+      kick();
+    },
+    wipe() {
+      stains.length = 0;
+      dragon = null;
+      night = -1;
       kick();
     },
     smoke(x, y) {
@@ -567,6 +1016,56 @@ export function createFx(canvas: HTMLCanvasElement, stage: HTMLElement): Fx {
       }
       kick();
     },
+    arrow(fromX, fromY, toX, toY, onLand) {
+      if (still()) {
+        onLand?.();
+        return;
+      }
+      arrows.push({ fromX, fromY, toX, toY, t: 0, onLand });
+      kick();
+    },
+    dragon(onDone) {
+      if (dragon) return false;
+      if (still()) {
+        onDone?.();
+        return true;
+      }
+      stains.length = 0;
+      const [x, y] = dragonAt(0);
+      burst(x, y, 40, dark() ? LIGHT : INK, 420, 500);
+      dragon = { t: 0, onDone };
+      kick();
+      return true;
+    },
+    fireworks() {
+      if (still()) return;
+      night = 0;
+      const colors = [GOLD, SHU, LIGHT, "#eba9a2", GOLD];
+      for (let shell = 0; shell < 9; shell++) {
+        const x = random(0.14, 0.86) * width;
+        const y = random(0.14, 0.5) * height;
+        const delay = 0.3 + shell * 0.27 + random(0, 0.12);
+        const color = colors[shell % colors.length] ?? GOLD;
+        const speed = random(190, 290);
+        for (let i = 0; i < 38; i++) {
+          const angle = (i / 38) * 6.28 + random(0, 0.1);
+          const v = speed * random(0.72, 1);
+          particles.push({
+            kind: "dot",
+            x,
+            y,
+            vx: Math.cos(angle) * v,
+            vy: Math.sin(angle) * v,
+            gravity: 150,
+            age: -delay,
+            life: random(0.9, 1.5),
+            size: random(1.8, 3.4),
+            color,
+          });
+        }
+      }
+      kick();
+    },
     throwStar(x, y, onLand) {
       if (still()) {
         onLand?.();
@@ -595,10 +1094,10 @@ export function createFx(canvas: HTMLCanvasElement, stage: HTMLElement): Fx {
       brush = { t: 0, bands, swapped: false, onCovered, onDone };
       kick();
     },
-    leaves(on) {
-      leavesOn = on;
-      if (on && leafList.length === 0) {
-        leafList = Array.from({ length: LEAVES }, () => newLeaf(true));
+    ambient(kind) {
+      if (kind !== ambient) {
+        ambient = kind;
+        motes = Array.from({ length: MOTE_COUNT[kind] }, () => newMote(kind, true));
       }
       kick();
     },

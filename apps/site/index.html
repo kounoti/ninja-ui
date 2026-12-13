@@ -34,7 +34,12 @@
 
       <section class="room" id="room"></section>
 
-      <button class="nin" id="nin" type="button" aria-label="隠れている忍者" hidden></button>
+      <button class="nin" id="nin" type="button" aria-label="隠れている忍者" hidden>
+        <span class="back" aria-hidden="true"><span class="hilt"></span></span>
+        <span class="tails" aria-hidden="true"></span>
+        <span class="cap" aria-hidden="true"><span class="band"></span></span>
+        <span class="plate" aria-hidden="true"></span>
+      </button>
       <p class="key" id="key" role="status"></p>
 
       <nav class="nav" id="nav" aria-label="部屋"></nav>
@@ -47,6 +52,7 @@
       ></labs-kounoti-progress-doukasen>
 
       <canvas class="fx" id="fx" aria-hidden="true"></canvas>
+      <div class="seal" id="seal" aria-hidden="true"><small></small><strong></strong></div>
       <div class="fusuma left" aria-hidden="true"></div>
       <div class="fusuma right" aria-hidden="true"></div>
     </main>
@@ -83,19 +89,48 @@
       </ul>
       <div class="hero">
         <labs-kounoti-button-shizumu data-act="ink">押してみる</labs-kounoti-button-shizumu>
+        <p class="tally" aria-live="polite"><span id="presses">0</span> 回 押した</p>
+        <div class="ranks" id="ranks" aria-live="polite"></div>
+        <p class="hint" id="osu-hint">続けて押すと、墨が大きく散る。押した数で、位が上がる</p>
       </div>
     </template>
 
     <template id="room-shiraseru">
       <h2 class="name">知らせる部屋</h2>
-      <code class="part">toast-yabumi</code>
-      <ul class="traits">
-        <li>矢が飛ぶ</li>
-        <li>刺さって揺れる</li>
-        <li>自分で消える</li>
-      </ul>
+      <code class="part" id="toast-name"></code>
+      <ul class="traits" id="toast-traits"></ul>
       <div class="hero">
-        <labs-kounoti-toast-yabumi>保存しました</labs-kounoti-toast-yabumi>
+        <fieldset class="kinds" id="toast-kinds" aria-label="お知らせの出方"></fieldset>
+        <div class="toast-slot" id="toast-slot"></div>
+        <ul class="notes" id="notes" aria-label="刺さっている矢文"></ul>
+        <form class="say" id="say" data-ui>
+          <label class="tanzaku">
+            <span aria-hidden="true">文</span>
+            <input
+              id="say-text"
+              type="text"
+              maxlength="18"
+              autocomplete="off"
+              placeholder="短冊に書く"
+              aria-label="矢文に書く文"
+            />
+          </label>
+          <button class="bow" id="bow" type="button" aria-label="弓を引いて、矢文を放つ">
+            <svg viewBox="0 0 56 56" aria-hidden="true">
+              <path class="limb" d="M5 30 Q28 -6 51 30" />
+              <polyline class="string" id="bow-string" points="5,30 28,30 51,30" />
+              <line class="shaft" id="bow-shaft" x1="28" y1="30" x2="28" y2="4" />
+            </svg>
+          </button>
+        </form>
+        <div class="chips">
+          <button type="button" data-say="敵襲!">敵襲!</button>
+          <button type="button" data-say="夕飯ができた">夕飯ができた</button>
+          <button type="button" data-say="任務完了">任務完了</button>
+          <button type="button" data-say="殿がお呼びです">殿がお呼びです</button>
+        </div>
+        <p class="tally" aria-live="polite">放った矢文 <span id="shots">0</span> 通</p>
+        <p class="hint">弓を長く押して引き、離すと放つ。引きが浅いと、届かない</p>
       </div>
     </template>
 
@@ -109,10 +144,25 @@
       </ul>
       <div class="hero">
         <div class="loaders">
-          <labs-kounoti-loader-shuriken></labs-kounoti-loader-shuriken>
-          <labs-kounoti-loader-shuriken variant="happo"></labs-kounoti-loader-shuriken>
+          <button class="hurry" type="button" data-act="hurry" aria-label="手裏剣を叩いて急がせる">
+            <labs-kounoti-loader-shuriken aria-hidden="true"></labs-kounoti-loader-shuriken>
+          </button>
+          <button class="hurry" type="button" data-act="hurry" aria-label="八方手裏剣を叩いて急がせる">
+            <labs-kounoti-loader-shuriken
+              variant="happo"
+              aria-hidden="true"
+            ></labs-kounoti-loader-shuriken>
+          </button>
         </div>
-        <p class="wait">読み込んでいます</p>
+        <labs-kounoti-progress-tsunawatari
+          class="load"
+          id="load"
+          value="0"
+          max="100"
+          aria-label="読み込みの進み具合"
+        ></labs-kounoti-progress-tsunawatari>
+        <p class="wait" id="wait">読み込んでいます</p>
+        <p class="hint">待てない時は、手裏剣を叩く。叩くほど、忍者が速く走る</p>
       </div>
     </template>
 
