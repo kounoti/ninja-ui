@@ -1,0 +1,16 @@
+{
+  "author": "kounoti",
+  "kind": "nageru",
+  "aim": "包んだ物のどこかを押すと、端から手裏剣が飛んできて、押した所に刺さる",
+  "sample": "<article style=\"box-sizing:border-box;inline-size:15rem;padding:26px 18px;border:2px solid #17161c;border-radius:10px;background:#fffaf0;color:#17161c;text-align:center;cursor:crosshair\"><h3 style=\"margin:0 0 6px;font-size:1.05rem\">的の板</h3><p style=\"margin:0\">好きな所を押す</p></article>",
+  "variants": [
+    {
+      "name": "juji",
+      "aim": "十字手裏剣(刃が 4 枚)"
+    },
+    {
+      "name": "happo",
+      "aim": "八方手裏剣(刃が 8 枚)"
+    }
+  ]
+}
