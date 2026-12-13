@@ -530,6 +530,15 @@ labs-kounoti-loader-shuriken {
   z-index: 3;
 }
 
+.stars {
+  position: absolute;
+  inset: 0;
+  z-index: 8;
+  pointer-events: none;
+  --ninja-ink: var(--fg);
+  --ninja-paper: var(--bg);
+}
+
 .fx {
   position: absolute;
   inset: 0;

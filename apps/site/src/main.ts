@@ -88,6 +88,7 @@ const PARTS = [
   "kounoti/progress-doukasen",
   "kounoti/progress-tsunawatari",
   "kounoti/kakure-ninja",
+  "kounoti/nageru-shuriken",
 ];
 
 /** 刷毛が通り過ぎた後、次の操作を受け付けるまで */
@@ -172,6 +173,7 @@ const tag = need<HTMLElement>("tag");
 const mark = need<HTMLElement>("mark");
 const count = need<HTMLElement>("count");
 const nin = need<HTMLElement & { reset(): void }>("nin");
+const stars = need<HTMLElement & { throwAt?: (x: number, y: number) => void }>("stars");
 const key = need<HTMLElement>("key");
 const fuse = need<HTMLElement>("fuse");
 const wall = need<HTMLButtonElement>("wall");
@@ -648,6 +650,26 @@ function copyCommand(button: HTMLElement): void {
   }, 2200);
 }
 
+/**
+ * 手裏剣を投げる。刺さった時に舞台を揺らし、onLand を呼ぶ。
+ * 動きを減らす設定の時は、飛ばさずに onLand だけを呼ぶ。
+ */
+function throwStar(x: number, y: number, onLand?: () => void): void {
+  if (motion.matches || !stars.throwAt) {
+    onLand?.();
+    return;
+  }
+  const landed = (event: Event): void => {
+    const at = (event as CustomEvent<{ x: number; y: number }>).detail;
+    if (at.x !== x || at.y !== y) return;
+    stars.removeEventListener("hit", landed);
+    replay(stage, "shake");
+    onLand?.();
+  };
+  stars.addEventListener("hit", landed);
+  stars.throwAt(x, y);
+}
+
 /** 押した所が、押せる物の上かどうか */
 function onControl(event: Event): boolean {
   return event.composedPath().some((node) => {
@@ -668,7 +690,7 @@ wall.addEventListener("click", (event) => {
     event.detail === 0
       ? centerOf(wall)
       : { x: event.clientX - box.left, y: event.clientY - box.top };
-  fx.throwStar(at.x, at.y, () => knock(at.x, at.y));
+  throwStar(at.x, at.y, () => knock(at.x, at.y));
 });
 
 roomEl.addEventListener("click", (event) => {
@@ -710,7 +732,7 @@ nin.addEventListener("found", catchNinja);
 stage.addEventListener("click", (event) => {
   if (busy || onControl(event)) return;
   const box = stage.getBoundingClientRect();
-  fx.throwStar(event.clientX - box.left, event.clientY - box.top);
+  throwStar(event.clientX - box.left, event.clientY - box.top);
 });
 
 stage.addEventListener("pointermove", (event) => {

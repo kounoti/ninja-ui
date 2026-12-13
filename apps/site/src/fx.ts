@@ -9,7 +9,6 @@
 
 const INK = "#201408";
 const SOOT = "#17100a";
-const PAPER = "#f3ead8";
 const LIGHT = "#f7f2e9";
 const SHU = "#c7483b";
 const GOLD = "#e0b860";
@@ -17,7 +16,6 @@ const GOLD = "#e0b860";
 const KOBAN_EDGE = "#8a5a16";
 
 /** 手裏剣が飛んで刺さるまでの秒 */
-const THROW_SEC = 0.24;
 /** 墨の刷毛が横切る秒 */
 const BRUSH_SEC = 0.95;
 /** 墨龍が現れてから、戻って消えるまでの秒 */
@@ -30,7 +28,6 @@ const DRAGON_PATH = Math.PI * 4;
 /** 夜空が出ている秒 */
 const NIGHT_SEC = 3.6;
 const NIGHT = "#0c0a12";
-const STUCK_MAX = 12;
 const STAIN_MAX = 26;
 
 /** 部屋に漂う物。leaves = 木の葉 / drips = 墨の雫 / fireflies = 蛍 / rain = 雨 / dust = 金の埃 */
@@ -114,22 +111,9 @@ interface Stain {
   y: number;
   blobs: [dx: number, dy: number, radius: number][];
 }
-interface Flying {
-  fromX: number;
-  fromY: number;
-  toX: number;
-  toY: number;
-  t: number;
-  onLand?: () => void;
-}
 interface Dragon {
   t: number;
   onDone?: () => void;
-}
-interface Stuck {
-  x: number;
-  y: number;
-  turn: number;
 }
 interface Band {
   offset: number;
@@ -160,8 +144,6 @@ export interface Fx {
   dragon(onDone?: () => void): boolean;
   /** 夜空に花火を上げる */
   fireworks(): void;
-  /** 手裏剣を投げる。刺さった時に onLand を呼ぶ */
-  throwStar(x: number, y: number, onLand?: () => void): void;
   /** 墨の刷毛。画面が隠れた時に onCovered、通り過ぎたら onDone を呼ぶ */
   brush(onCovered: () => void, onDone: () => void): void;
   /** 部屋に漂う物を替える */
@@ -194,8 +176,6 @@ export function createFx(canvas: HTMLCanvasElement, stage: HTMLElement): Fx {
   let dragon: Dragon | null = null;
   /** 夜空が出てからの秒。出ていない時は -1 */
   let night = -1;
-  const flying: Flying[] = [];
-  const stuck: Stuck[] = [];
   let brush: Brush | null = null;
 
   function resize(): void {
@@ -303,7 +283,7 @@ export function createFx(canvas: HTMLCanvasElement, stage: HTMLElement): Fx {
   function active(): boolean {
     const drifting = ambient !== "none" && !still();
     const showing = dragon !== null || night >= 0;
-    return particles.length > 0 || flying.length > 0 || brush !== null || drifting || showing;
+    return particles.length > 0 || brush !== null || drifting || showing;
   }
 
   function kick(): void {
@@ -485,33 +465,6 @@ export function createFx(canvas: HTMLCanvasElement, stage: HTMLElement): Fx {
     c.globalAlpha = 1;
   }
 
-  function drawStar(
-    c: CanvasRenderingContext2D,
-    x: number,
-    y: number,
-    turn: number,
-    color: string,
-  ): void {
-    const radius = 13;
-    c.save();
-    c.translate(x, y);
-    c.rotate(turn);
-    c.fillStyle = color;
-    c.beginPath();
-    for (let i = 0; i < 8; i++) {
-      const angle = (i * Math.PI) / 4;
-      const r = i % 2 ? radius * 0.3 : radius;
-      c.lineTo(Math.cos(angle) * r, Math.sin(angle) * r);
-    }
-    c.closePath();
-    c.fill();
-    c.fillStyle = dark() ? INK : PAPER;
-    c.beginPath();
-    c.arc(0, 0, radius * 0.16, 0, 7);
-    c.fill();
-    c.restore();
-  }
-
   /** 小判。縦に長い楕円に、横の刻みを入れる。flip は、裏返る途中の幅(0〜1) */
   function drawKoban(c: CanvasRenderingContext2D, size: number, flip: number): void {
     const w = Math.max(1.2, size * 0.62 * flip);
@@ -648,8 +601,6 @@ export function createFx(canvas: HTMLCanvasElement, stage: HTMLElement): Fx {
       c.globalAlpha = 1;
     }
 
-    for (const star of stuck) drawStar(c, star.x, star.y, star.turn, fg);
-
     if (dragon) {
       const d = dragon;
       d.t += dt;
@@ -658,25 +609,6 @@ export function createFx(canvas: HTMLCanvasElement, stage: HTMLElement): Fx {
         dragon = null;
         d.onDone?.();
       }
-    }
-
-    for (let i = flying.length - 1; i >= 0; i--) {
-      const star = flying[i];
-      if (!star) continue;
-      star.t += dt / THROW_SEC;
-      const q = Math.min(1, star.t);
-      const x = star.fromX + (star.toX - star.fromX) * q;
-      const y = star.fromY + (star.toY - star.fromY) * q * q;
-      drawStar(c, x, y, q * 16, fg);
-      if (q < 1) continue;
-      flying.splice(i, 1);
-      stuck.push({ x: star.toX, y: star.toY, turn: random(0, 1.5) });
-      if (stuck.length > STUCK_MAX) stuck.shift();
-      burst(star.toX, star.toY, 7, fg, 150, 400);
-      stage.classList.remove("shake");
-      void stage.offsetWidth;
-      stage.classList.add("shake");
-      star.onLand?.();
     }
 
     particles = particles.filter((p) => {
@@ -847,21 +779,6 @@ export function createFx(canvas: HTMLCanvasElement, stage: HTMLElement): Fx {
           });
         }
       }
-      kick();
-    },
-    throwStar(x, y, onLand) {
-      if (still()) {
-        onLand?.();
-        return;
-      }
-      flying.push({
-        fromX: x < width / 2 ? -24 : width + 24,
-        fromY: y - random(30, 90),
-        toX: x,
-        toY: y,
-        t: 0,
-        onLand,
-      });
       kick();
     },
     brush(onCovered, onDone) {
