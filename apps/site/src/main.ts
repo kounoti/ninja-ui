@@ -1,7 +1,7 @@
 import { kindInfo, kindLabel } from "@ninja-ui/labs/kinds";
 import { defineLab, findLab, type Lab, labs } from "@ninja-ui/labs/registry";
 import { type Ambient, createFx } from "./fx";
-import { allFound, createHunt, foundCount, NINJA_RANKS, nextSpot, poke, type Rank } from "./hunt";
+import { allFound, createHunt, foundCount, markFound, type Rank } from "./hunt";
 
 /**
  * 入口のページ。からくり屋敷の部屋を、墨の刷毛で替えながら進む。
@@ -22,7 +22,7 @@ interface Room {
   ambient: Ambient;
   /** 隠れている忍者の位。忍者のいない部屋には無い */
   rank?: Rank;
-  /** 隠れ場所。変わり身の時と、じっとしていない位の時に、別の場所へ移る */
+  /** 隠れ場所。部品(kakure-ninja)が、変わり身の時と、じっとしていない位の時に、別の場所へ移す */
   spots?: Spot[];
   /** 仕掛けを解くまで、札にも数にも出さない部屋 */
   secret?: boolean;
@@ -87,16 +87,9 @@ const PARTS = [
   "kounoti/badge-hanko",
   "kounoti/progress-doukasen",
   "kounoti/progress-tsunawatari",
+  "kounoti/kakure-ninja",
 ];
 
-/** 部屋に入ってから、忍者が顔を出すまで */
-const PEEK_MS = 1400;
-/** 変わり身の後、逃げた先へ移るまで */
-const ESCAPE_MS = 650;
-/** 逃げた先で、顔を出すまで */
-const PEEK_AGAIN_MS = 500;
-/** 顔を引っ込めるのにかかる時間。この後に、次の場所へ移る */
-const RETREAT_MS = 450;
 /** 刷毛が通り過ぎた後、次の操作を受け付けるまで */
 const SETTLE_MS = 150;
 /** 玄関で、導火線が燃え始めるまで */
@@ -171,7 +164,7 @@ const nav = need<HTMLElement>("nav");
 const tag = need<HTMLElement>("tag");
 const mark = need<HTMLElement>("mark");
 const count = need<HTMLElement>("count");
-const nin = need<HTMLButtonElement>("nin");
+const nin = need<HTMLElement & { reset(): void }>("nin");
 const key = need<HTMLElement>("key");
 const fuse = need<HTMLElement>("fuse");
 const wall = need<HTMLButtonElement>("wall");
@@ -180,8 +173,6 @@ const seal = need<HTMLElement>("seal");
 const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
 const fx = createFx(need<HTMLCanvasElement>("fx"), stage);
 const hunt = createHunt(ROOMS.flatMap((room) => (room.rank ? [room.rank] : [])));
-/** 部屋ごとの、忍者が今いる隠れ場所の番号 */
-const spotAt = hunt.ranks.map(() => 0);
 
 let current = -1;
 let busy = false;
@@ -189,7 +180,6 @@ let busy = false;
 let unlocked = false;
 let lockedKnocks = 0;
 let looseKnocks = 0;
-let peekTimer: ReturnType<typeof setTimeout> | undefined;
 let fuseTimer: ReturnType<typeof setTimeout> | undefined;
 
 /** 押す部屋で押した数と、連打の数。部屋を出ても、押した数は残る */
@@ -232,81 +222,26 @@ function replay(el: Element, name: string): void {
   el.classList.add(name);
 }
 
-/** 忍者を、今の部屋の隠れ場所に置く。delay の後に顔を出す */
-function placeNinja(delay: number): void {
-  clearTimeout(peekTimer);
-  const index = current;
-  const at = huntIndex(index);
-  const room = ROOMS[index];
+/** 今の部屋の忍者を、隠れさせる。忍者のいない部屋と、見つけた後の部屋では、しまう */
+function placeNinja(): void {
+  const at = huntIndex(current);
+  const room = ROOMS[current];
   const rank = hunt.ranks[at];
   if (!room?.spots || !rank || hunt.found[at]) {
     nin.hidden = true;
     return;
   }
-  const info = NINJA_RANKS[rank];
-  const spot = room.spots[(spotAt[at] ?? 0) % room.spots.length];
-  if (!spot) return;
-  const [edge, position] = spot;
   nin.hidden = false;
-  nin.tabIndex = -1;
-  nin.dataset.rank = rank;
-  nin.setAttribute("aria-label", `隠れている${info.label}`);
-  nin.style.transition = "none";
-  nin.className = `nin ${edge}`;
-  nin.style.setProperty("--pos", position);
-  void nin.offsetWidth;
-  nin.style.transition = "";
-  peekTimer = setTimeout(() => {
-    if (current !== index) return;
-    nin.classList.add("out");
-    nin.tabIndex = 0;
-    // 動きを減らす設定の時は、どの位もじっとしている
-    if (info.stayMs === 0 || motion.matches) return;
-    peekTimer = setTimeout(() => {
-      if (current !== index) return;
-      nin.classList.remove("out");
-      nin.tabIndex = -1;
-      peekTimer = setTimeout(() => {
-        if (current !== index) return;
-        spotAt[at] = nextSpot(rank, spotAt[at] ?? 0, room.spots?.length ?? 1);
-        placeNinja(info.awayMs);
-      }, RETREAT_MS);
-    }, info.stayMs);
-  }, delay);
+  nin.setAttribute("rank", rank);
+  nin.setAttribute("spots", room.spots.map((spot) => spot.join(" ")).join(", "));
+  nin.reset();
 }
 
+/** 忍者を見つけた。煙と字は部品が出すので、ここでは数だけ進める */
 function catchNinja(): void {
-  const index = current;
-  if (!nin.classList.contains("out")) return;
-  const at = huntIndex(index);
-  const rank = hunt.ranks[at];
-  const result = poke(hunt, at);
-  if (result === "none" || !rank) return;
-  clearTimeout(peekTimer);
-
-  const center = centerOf(nin);
-  const x = Math.max(40, Math.min(stage.clientWidth - 40, center.x));
-  const y = Math.max(40, Math.min(stage.clientHeight - 110, center.y));
-  nin.classList.remove("out");
-  nin.tabIndex = -1;
-  fx.smoke(x, y);
-
-  if (result === "kawarimi") {
-    fx.log(x, y);
-    fx.word(x, y - 34, "変わり身!");
-    spotAt[at] = nextSpot(rank, spotAt[at] ?? 0, ROOMS[index]?.spots?.length ?? 1);
-    peekTimer = setTimeout(() => {
-      if (current === index) placeNinja(PEEK_AGAIN_MS);
-    }, ESCAPE_MS);
-    return;
-  }
-
-  fx.word(x, y - 34, `${NINJA_RANKS[rank].label}を見つけた`);
+  if (!markFound(hunt, huntIndex(current))) return;
   count.textContent = `忍 ${foundCount(hunt)} / ${hunt.found.length}`;
   replay(count, "bump");
-  setTimeout(() => {
-    if (current === index) nin.hidden = true;
-  }, 450);
   if (allFound(hunt)) {
     setTimeout(() => {
       key.textContent = "隠し部屋の鍵を手に入れた。玄関の壁が怪しい";
@@ -736,7 +671,7 @@ function render(index: number): void {
   } else {
     setFuse(Math.min(index, Number(fuse.getAttribute("max"))));
   }
-  placeNinja(PEEK_MS);
+  placeNinja();
 }
 
 function go(index: number): void {
@@ -850,7 +785,7 @@ roomEl.addEventListener("pointerup", () => {
 });
 roomEl.addEventListener("pointercancel", endPull);
 
-nin.addEventListener("click", catchNinja);
+nin.addEventListener("found", catchNinja);
 
 stage.addEventListener("click", (event) => {
   if (busy || onControl(event)) return;

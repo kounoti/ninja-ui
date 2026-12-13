@@ -13,7 +13,6 @@ const PAPER = "#f3ead8";
 const LIGHT = "#f7f2e9";
 const SHU = "#c7483b";
 const GOLD = "#e0b860";
-const DEEP_SHU = "#7a1c1a";
 
 /** 手裏剣が飛んで刺さるまでの秒 */
 const THROW_SEC = 0.24;
@@ -59,16 +58,6 @@ interface Dot {
   size: number;
   color: string;
 }
-interface Puff {
-  kind: "puff";
-  x: number;
-  y: number;
-  vx: number;
-  vy: number;
-  age: number;
-  life: number;
-  size: number;
-}
 interface Petal {
   kind: "petal";
   x: number;
@@ -93,17 +82,6 @@ interface Coin {
   life: number;
   size: number;
 }
-interface Log {
-  kind: "log";
-  x: number;
-  y: number;
-  vx: number;
-  vy: number;
-  turn: number;
-  spin: number;
-  age: number;
-  life: number;
-}
 interface Word {
   kind: "word";
   x: number;
@@ -112,7 +90,7 @@ interface Word {
   life: number;
   text: string;
 }
-type Particle = Dot | Puff | Petal | Coin | Log | Word;
+type Particle = Dot | Petal | Coin | Word;
 
 /** 漂う物の 1 つ。x は幅に対する割合、y は上からの px、fall は 1 秒に落ちる px(負なら上る) */
 interface Mote {
@@ -178,10 +156,6 @@ export interface Fx {
   stain(x: number, y: number): void;
   /** 染みを拭き取る。墨龍と夜空も片付ける */
   wipe(): void;
-  /** 忍者が消える時の煙 */
-  smoke(x: number, y: number): void;
-  /** 変わり身の丸太 */
-  log(x: number, y: number): void;
   /** 浮かんで消える字 */
   word(x: number, y: number, text: string): void;
   /** 桜吹雪と小判 */
@@ -585,116 +559,8 @@ export function createFx(canvas: HTMLCanvasElement, stage: HTMLElement): Fx {
     c.restore();
   }
 
-  /** 変わり身の丸太。樹皮の筋、節、切り株、年輪のある切り口を描く。原点は丸太の真ん中 */
-  function drawLog(c: CanvasRenderingContext2D, log: Log, alpha: number): void {
-    c.save();
-    c.translate(log.x, log.y);
-    c.rotate(log.turn);
-    c.globalAlpha = alpha;
-    c.lineJoin = "round";
-    c.lineCap = "round";
-
-    // 枝の切り株
-    c.fillStyle = "#7a4d24";
-    c.strokeStyle = SOOT;
-    c.lineWidth = 1.6;
-    c.beginPath();
-    c.moveTo(-8, -10);
-    c.lineTo(-6.5, -16);
-    c.lineTo(0.5, -16);
-    c.lineTo(2, -10);
-    c.closePath();
-    c.fill();
-    c.stroke();
-    c.fillStyle = "#e8cfa2";
-    c.lineWidth = 1;
-    c.beginPath();
-    c.ellipse(-3, -15.6, 3.2, 1.3, 0, 0, 7);
-    c.fill();
-    c.stroke();
-
-    // 幹。上を明るく、下を暗くして、丸みを出す
-    const bark = c.createLinearGradient(0, -11, 0, 11);
-    bark.addColorStop(0, "#a9703a");
-    bark.addColorStop(0.45, "#8a5a2b");
-    bark.addColorStop(1, "#57371a");
-    c.fillStyle = bark;
-    c.lineWidth = 2;
-    c.beginPath();
-    c.roundRect(-25, -11, 50, 22, 7);
-    c.fill();
-    c.stroke();
-
-    c.globalAlpha = alpha * 0.7;
-    c.strokeStyle = "#c9935a";
-    c.lineWidth = 1.4;
-    c.beginPath();
-    c.moveTo(-18, -7.5);
-    c.lineTo(10, -7.5);
-    c.stroke();
-    c.globalAlpha = alpha;
-
-    // 樹皮の筋
-    c.strokeStyle = "#4d2f14";
-    c.lineWidth = 1.2;
-    c.beginPath();
-    for (const [x, y, length] of [
-      [-20, -3.5, 8],
-      [-6, -4, 11],
-      [-17, 1, 5],
-      [0, 0.5, 10],
-      [-20.5, 5.5, 11],
-      [-2.5, 6, 9],
-      [-13, 8.5, 13],
-    ] as const) {
-      c.moveTo(x, y);
-      c.lineTo(x + length, y);
-    }
-    c.stroke();
-
-    // 節
-    c.fillStyle = "#4d2f14";
-    c.beginPath();
-    c.ellipse(-6.5, 1.5, 3.3, 2.4, 0, 0, 7);
-    c.fill();
-    c.fillStyle = "#24150a";
-    c.beginPath();
-    c.ellipse(-6.5, 1.5, 1.4, 1, 0, 0, 7);
-    c.fill();
-
-    // 切り口と年輪
-    c.fillStyle = "#e8cfa2";
-    c.strokeStyle = SOOT;
-    c.lineWidth = 2;
-    c.beginPath();
-    c.ellipse(23, 0, 7, 11, 0, 0, 7);
-    c.fill();
-    c.stroke();
-    c.strokeStyle = "#b98450";
-    c.lineWidth = 1;
-    for (const [rx, ry] of [
-      [4.8, 8],
-      [2.8, 4.8],
-    ] as const) {
-      c.beginPath();
-      c.ellipse(23, 0, rx, ry, 0, 0, 7);
-      c.stroke();
-    }
-    c.fillStyle = "#b98450";
-    c.beginPath();
-    c.ellipse(23, 0, 1, 1.8, 0, 0, 7);
-    c.fill();
-    c.strokeStyle = "#8a5a2b";
-    c.beginPath();
-    c.moveTo(23.5, -1);
-    c.lineTo(27, -7.5);
-    c.stroke();
-    c.restore();
-  }
-
   function drawParticle(c: CanvasRenderingContext2D, p: Particle, dt: number): void {
     const u = p.age / p.life;
-    const floor = height - FLOOR;
     switch (p.kind) {
       case "dot": {
         p.vy += p.gravity * dt;
@@ -705,78 +571,6 @@ export function createFx(canvas: HTMLCanvasElement, stage: HTMLElement): Fx {
         c.beginPath();
         c.arc(p.x, p.y, p.size, 0, 7);
         c.fill();
-        break;
-      }
-      case "puff": {
-        p.x += p.vx * dt;
-        p.y += p.vy * dt;
-        const r = p.size * (u < 0.25 ? u / 0.25 : 1 - ((u - 0.25) / 0.75) ** 2);
-        if (r <= 0.5) break;
-        c.globalAlpha = 1;
-        c.fillStyle = SOOT;
-        c.beginPath();
-        c.arc(p.x, p.y, r + 2, 0, 7);
-        c.fill();
-        c.fillStyle = "#f6f3ec";
-        c.beginPath();
-        c.arc(p.x, p.y, r, 0, 7);
-        c.fill();
-        break;
-      }
-      case "petal": {
-        p.y += p.vy * dt;
-        p.turn += p.spin * dt;
-        c.globalAlpha = u > 0.8 ? (1 - u) / 0.2 : 1;
-        c.save();
-        c.translate(p.x + Math.sin(p.age * p.sway + p.phase) * 30, p.y);
-        c.rotate(p.turn);
-        c.fillStyle = "#eba9a2";
-        c.beginPath();
-        c.ellipse(0, 0, p.size, p.size * 0.55, 0, 0, 7);
-        c.fill();
-        c.restore();
-        break;
-      }
-      case "coin": {
-        p.vy += 1100 * dt;
-        p.x += p.vx * dt;
-        p.y += p.vy * dt;
-        if (p.y > floor) {
-          p.y = floor;
-          p.vy *= -0.5;
-          p.vx *= 0.7;
-        }
-        const w = Math.abs(Math.cos(p.age * 9 + p.phase)) * p.size + 1;
-        c.globalAlpha = u > 0.85 ? (1 - u) / 0.15 : 1;
-        c.fillStyle = DEEP_SHU;
-        c.beginPath();
-        c.ellipse(p.x, p.y, w + 1.5, p.size + 1.5, 0, 0, 7);
-        c.fill();
-        c.fillStyle = GOLD;
-        c.beginPath();
-        c.ellipse(p.x, p.y, w, p.size, 0, 0, 7);
-        c.fill();
-        break;
-      }
-      case "log": {
-        if (!still()) {
-          p.vy += 1000 * dt;
-          p.x += p.vx * dt;
-          p.y += p.vy * dt;
-          p.turn += p.spin * dt;
-          if (p.y > floor) {
-            p.y = floor;
-            p.vy *= -0.38;
-            p.vx *= 0.6;
-            p.spin *= 0.4;
-            if (Math.abs(p.vy) < 40) {
-              p.vy = 0;
-              p.spin = 0;
-              p.turn *= 0.8;
-            }
-          }
-        }
-        drawLog(c, p, u > 0.8 ? (1 - u) / 0.2 : 1);
         break;
       }
       case "word": {
@@ -946,38 +740,6 @@ export function createFx(canvas: HTMLCanvasElement, stage: HTMLElement): Fx {
       stains.length = 0;
       dragon = null;
       night = -1;
-      kick();
-    },
-    smoke(x, y) {
-      if (still()) return;
-      for (let i = 0; i < 11; i++) {
-        const angle = (i / 11) * 6.28 + random(0, 0.5);
-        const far = i < 3 ? random(0, 8) : random(14, 30);
-        particles.push({
-          kind: "puff",
-          x: x + Math.cos(angle) * far,
-          y: y + Math.sin(angle) * far * 0.7,
-          vx: Math.cos(angle) * random(20, 60),
-          vy: Math.sin(angle) * random(20, 60) - 20,
-          age: -i * 0.012,
-          life: random(0.6, 0.95),
-          size: i < 3 ? random(20, 26) : random(11, 19),
-        });
-      }
-      kick();
-    },
-    log(x, y) {
-      particles.push({
-        kind: "log",
-        x,
-        y,
-        vx: random(-40, 40),
-        vy: -150,
-        turn: random(-0.4, 0.4),
-        spin: random(-5, 5),
-        age: still() ? 0 : -0.12,
-        life: 2.6,
-      });
       kick();
     },
     word(x, y, text) {
