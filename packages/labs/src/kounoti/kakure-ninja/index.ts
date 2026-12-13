@@ -27,18 +27,22 @@ import { prefersReducedMotion } from "@ninja-ui/core/shared/a11y";
  *   (どの縁も短ければ、s で出す)
  *
  * - `place`: outside(既定。縁の外側に出る)/ inside(縁の内側に出る)。
- *   inside は、箱の外へ何も出ない。包んだ物に枠線があれば、その内側の線から出る(枠線は手前に残る)。代わりに、忍者が中身の手前に出て、その下の物は、出ている間は押せない。
+ *   inside は、箱の外へ何も出ない。包んだ物に枠線があれば、その内側の線から出る(枠線は手前に残る)。
+ *   代わりに、忍者が中身の手前に出て、その下の物は、出ている間は押せない。
+ *   中身に `z-index` があって忍者が隠れる時は、`--ninja-layer` に、それより大きい数を書く(既定は 1)。
  *   中身が空でもよいので、画面に重ねて使える
  *   (この部品に `position: fixed; inset: 0; pointer-events: none` を書く)
  *
  * 見つけると、少しして、次の忍者が来る(位は決め直す)。`once` を書くと、来ない。
  * 見つかっている間は `found` 属性が付く。今の位は `showing` 属性に出る。
  * イベント: `peek`(顔を出した)、`kawarimi`(逃げた)、`found`(見つけた)。どれも `detail.rank` に位が入る。
- * `reset()` で、最初からやり直す。`size` の他の属性を変えた時も、やり直す。
+ * `reset()` で、最初からやり直す。`rank`・`odds`・`spots` を変えた時も、やり直す
+ * (`size` と `place` は、その場で合わせるだけ)。
  * `refit()` で、置き場所を測り直す。大きさの変化は自動で追うので、位置だけを動かした時に呼ぶ。
  * 中身が空の間と、中身が見えない間は、出ない。
  *
  * 外から変えられる所: `--ninja-vermilion`(鉢巻の色)、`--ninja-ink`(墨の色)、`--ninja-paper`(紙の色)、
+ * `--ninja-layer`(内側に出す時の重なりの順)、
  * `--ninja-peek`(縁の外へ出る長さ。m の時の値で、既定は 26px。大きさに比例する)、part: `ninja`、`word`(出る文字)
  *
  * 左右の縁では、立ったまま横から覗く。どの位も、覗いている方向を向く(右を向く時は、左右を反転する)。
@@ -47,9 +51,10 @@ import { prefersReducedMotion } from "@ninja-ui/core/shared/a11y";
  * 忍者は、包んだ最初の要素の縁に付く。縁の外だけが見える枠の中を滑るので、
  * 中身の大きさや背景には頼らない。
  *
- * 置く時の条件(2 つ目から後ろは、`place="outside"` の時):
+ * 置く時の条件(3 つ目から後ろは、`place="outside"` の時):
  * - この部品は `display: block` の箱になる。文中の物や、flex / grid の子を包む時は、
- *   この部品の側に `display` や `flex` などを書く
+ *   この部品の側に `display`(文中なら `inline-block`)や `flex` などを書く
+ * - 包んだ物を `transform` で動かすと、忍者は付いて来ない。動かす時は、この部品ごと動かす
  * - 縁の外に、空きが要る。忍者は縁の外へ 26px(上忍の刀は 40px)、文字は 52px ほど出て、
  *   そこにある物に重なる。重なった所は、忍者が押される。
  *   空きが取れない時は、`--ninja-peek` を小さくするか、`spots` で空いている縁だけを選ぶ
@@ -172,6 +177,7 @@ template.innerHTML = `
     position: absolute;
     inset: 0;
     direction: ltr;
+    writing-mode: horizontal-tb;
     pointer-events: none;
   }
   /*
@@ -209,7 +215,8 @@ template.innerHTML = `
   .inside .hole.right { --flip: 1; }
   .hole.left, .hole.right { --look: -3px; }
   /* 内側に出す時は、穴を縁の内側に開く。箱の外へは、何も出さない */
-  .frame.inside { overflow: hidden; }
+  /* 内側では、忍者が中身の手前に出る。重なりの順は、--ninja-layer で変えられる */
+  .frame.inside { overflow: hidden; z-index: var(--ninja-layer, 1); }
   .inside .hole.top { bottom: auto; top: 0; --turn: 180deg; }
   .inside .hole.bottom { top: auto; bottom: 0; --turn: 0deg; }
   .inside .hole.left { right: auto; left: 0; }
@@ -430,8 +437,12 @@ template.innerHTML = `
   .fx.bottom { left: var(--along); bottom: 0; translate: 0 calc(-1 * var(--off)); }
   .fx.left { top: var(--along); left: 0; translate: var(--off) 0; }
   .fx.right { top: var(--along); right: 0; translate: calc(-1 * var(--off)) 0; }
-  /* 内側では、丸太や文字が縁で切れないよう、少し内へ寄せる */
-  .inside .fx { --off: calc(30px * var(--k) - var(--size) / 2); }
+  /* 内側では、丸太や文字が縁で切れないよう、少し内へ寄せる。箱が浅ければ、その真ん中に置く */
+  .inside .fx { --in: calc(30px * var(--k)); translate: none; }
+  .inside .fx.top { top: calc(min(var(--in), 50%) - var(--size) / 2); }
+  .inside .fx.bottom { bottom: calc(min(var(--in), 50%) - var(--size) / 2); }
+  .inside .fx.left { left: calc(min(var(--in), 50%) - var(--size) / 2); }
+  .inside .fx.right { right: calc(min(var(--in), 50%) - var(--size) / 2); }
   .puff {
     position: absolute;
     inset: 20%;
@@ -467,9 +478,10 @@ template.innerHTML = `
   .word {
     position: absolute;
     --shift: -50%;
+    --rise: 0px;
     inset-block-end: 100%;
     inset-inline-start: 50%;
-    translate: var(--shift) 0;
+    translate: var(--shift) var(--rise);
     padding: 2px 8px;
     border-radius: 4px;
     background: var(--dark);
@@ -483,14 +495,28 @@ template.innerHTML = `
   }
   .fx.go .word { animation: word 1300ms ease-out; }
   @keyframes word {
-    0% { opacity: 0; translate: var(--shift) 6px; }
-    15%, 75% { opacity: 1; translate: var(--shift) -4px; }
-    100% { opacity: 0; translate: var(--shift) -12px; }
+    0% { opacity: 0; translate: var(--shift) calc(var(--rise) + 6px); }
+    15%, 75% { opacity: 1; translate: var(--shift) calc(var(--rise) - 4px); }
+    100% { opacity: 0; translate: var(--shift) calc(var(--rise) - 12px); }
   }
-  /* 内側では、文字も箱の中に収める */
-  .inside .fx.top .word { inset-block-end: auto; inset-block-start: 100%; transform-origin: 50% 0; }
-  .inside .fx.left .word { --shift: 0%; inset-inline-start: 0; transform-origin: 0 100%; }
-  .inside .fx.right .word { --shift: 0%; inset-inline-start: auto; inset-inline-end: 0; transform-origin: 100% 100%; }
+  /*
+   * 内側では、文字を煙の横に出して、箱の中に収める。箱が低くても、上下で切れない。
+   * 横は、箱の広い側へ出す(左右の縁は内へ。上下の縁は、縁の上の位置で決める)。
+   */
+  .inside .fx .word {
+    --shift: 0%;
+    --rise: -50%;
+    inset-block-end: auto;
+    inset-block-start: 50%;
+    inset-inline-start: calc(100% + 6px);
+    transform-origin: 0 50%;
+  }
+  .inside .fx.right .word,
+  .inside .fx[data-side="end"]:is(.top, .bottom) .word {
+    inset-inline-start: auto;
+    inset-inline-end: calc(100% + 6px);
+    transform-origin: 100% 50%;
+  }
 
   @media (prefers-reduced-motion: reduce) {
     .seat, .nin, .nin.out { transition: none; animation: none; }
@@ -569,6 +595,8 @@ export default class KakureNinja extends HTMLElement {
   #here: Spot = DEFAULT_SPOTS[0] as Spot;
   /** 変わり身で逃げてきた場所。次は、ここを避けて出る */
   #from: Spot | undefined;
+  /** 包んだ物の枠線の太さ(上・右・下・左)。内側に出す時だけ入る */
+  #line: [number, number, number, number] = [0, 0, 0, 0];
   #dodges = 0;
 
   constructor() {
@@ -646,12 +674,18 @@ export default class KakureNinja extends HTMLElement {
       px(line?.borderBottomWidth),
       px(line?.borderLeftWidth),
     ] as [number, number, number, number];
+    this.#line = [top, right, bottom, left];
     if (target) {
-      const fromRight = this.clientWidth - target.offsetLeft - target.offsetWidth;
-      const fromBottom = this.clientHeight - target.offsetTop - target.offsetHeight;
-      frame.inset = `${target.offsetTop + top}px ${fromRight + right}px ${fromBottom + bottom}px ${target.offsetLeft + left}px`;
+      frame.top = `${target.offsetTop + top}px`;
+      frame.left = `${target.offsetLeft + left}px`;
+      frame.right = "auto";
+      frame.bottom = "auto";
+      frame.width = `${target.offsetWidth - left - right}px`;
+      frame.height = `${target.offsetHeight - top - bottom}px`;
     } else {
-      frame.inset = "";
+      for (const side of ["top", "left", "right", "bottom"] as const) frame[side] = "";
+      frame.width = "";
+      frame.height = "";
     }
     // 角の丸みも、枠線の内側の線に合わせる(px で書かれた丸みだけ)
     const round = (value: string | undefined, a: number, b: number): number =>
@@ -738,7 +772,12 @@ export default class KakureNinja extends HTMLElement {
   /** その縁に出す時の、忍者の大きさ(px)。出せない縁なら null */
   #sizeAt(edge: Edge): number | null {
     const box = this.#target() ?? this;
-    const length = edge === "top" || edge === "bottom" ? box.offsetWidth : box.offsetHeight;
+    // 内側では、枠線の内側の長さで決める
+    const [top, right, bottom, left] = this.#line;
+    const length =
+      edge === "top" || edge === "bottom"
+        ? box.offsetWidth - left - right
+        : box.offsetHeight - top - bottom;
     return sizeFor(length, this.getAttribute("size"));
   }
 
@@ -905,6 +944,7 @@ export default class KakureNinja extends HTMLElement {
     this.#word.textContent = text;
     this.#say.textContent = text;
     this.#fx.dataset.kind = kind;
+    this.#fx.dataset.side = Number.parseFloat(position) > 50 ? "end" : "start";
     this.#fx.className = `fx ${edge}`;
     void this.#fx.offsetWidth;
     this.#fx.classList.add("go");

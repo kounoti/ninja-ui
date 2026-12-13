@@ -10,6 +10,12 @@ function mount(html: string, roll = 0.99): KakureNinja {
   return el;
 }
 
+/** 枠の置き場所を「top left width height」で返す */
+function placed(el: HTMLElement): string {
+  const style = el.shadowRoot?.querySelector<HTMLElement>(".frame")?.style;
+  return [style?.top, style?.left, style?.width, style?.height].join(" ");
+}
+
 function ninja(el: HTMLElement): HTMLButtonElement {
   return el.shadowRoot?.querySelector(".nin") as HTMLButtonElement;
 }
@@ -228,9 +234,18 @@ describe("kakure-ninja", () => {
     for (const body of hostRules) expect(body).not.toMatch(/(^|[\s;])--[\w-]+\s*:/);
   });
 
-  it("包んだ中身は、ふだんは焦点を受けない", () => {
+  it("包んだ中身は、焦点を渡された間だけ、焦点を受けられる", () => {
     const el = mount(`<${TAG} rank="genin"><p>中身</p><p>中身</p></${TAG}>`);
-    expect(el.shadowRoot?.querySelector(".body")?.hasAttribute("tabindex")).toBe(false);
+    const body = el.shadowRoot?.querySelector<HTMLElement>(".body") as HTMLElement;
+    expect(body.hasAttribute("tabindex")).toBe(false);
+    vi.advanceTimersByTime(1000);
+    ninja(el).focus();
+    ninja(el).click();
+    ninja(el).blur();
+    vi.advanceTimersByTime(500);
+    expect(body.getAttribute("tabindex")).toBe("-1");
+    body.blur();
+    expect(body.hasAttribute("tabindex")).toBe(false);
   });
 
   it("繋がっていない時の reset は、何も始めない", () => {
@@ -308,7 +323,8 @@ describe("kakure-ninja", () => {
     });
     el.reset();
     const frame = el.shadowRoot?.querySelector<HTMLElement>(".frame");
-    expect(frame?.style.inset).toBe("12px 84px 28px 16px");
+    expect(frame).toBeTruthy();
+    expect(placed(el)).toBe("12px 16px 200px 80px");
   });
 
   it("中身が無い間は出さない。中身が入ると、出る", async () => {
@@ -431,11 +447,11 @@ describe("kakure-ninja", () => {
     });
     const frame = el.shadowRoot?.querySelector<HTMLElement>(".frame");
     el.refit();
-    expect(frame?.style.inset).toBe("15px 87px 31px 19px");
+    expect(placed(el)).toBe("15px 19px 194px 74px");
     expect(frame?.style.borderRadius).toBe("7px");
 
     el.setAttribute("place", "outside");
-    expect(frame?.style.inset).toBe("12px 84px 28px 16px");
+    expect(placed(el)).toBe("12px 16px 200px 80px");
     expect(frame?.style.borderRadius).toBe("");
   });
 
@@ -479,6 +495,108 @@ describe("kakure-ninja", () => {
     const hole = ninja(el).closest<HTMLElement>(".hole");
     expect(hole?.classList.contains("top")).toBe(true);
     expect(hole?.style.getPropertyValue("--pos")).toBe("85%");
+  });
+
+  it("大きさを測れる画面では、包んだ物が見えない間は出さない。見えると、出る", () => {
+    Object.defineProperty(document.documentElement, "clientWidth", {
+      configurable: true,
+      get: () => 1024,
+    });
+    try {
+      const el = mount(`<${TAG} rank="genin"><p>中身</p></${TAG}>`);
+      let shown = false;
+      const target = el.firstElementChild as HTMLElement;
+      Object.defineProperties(target, {
+        offsetParent: { get: () => (shown ? el : null) },
+        offsetWidth: { get: () => (shown ? 200 : 0) },
+        offsetHeight: { get: () => (shown ? 80 : 0) },
+        offsetLeft: { get: () => 0 },
+        offsetTop: { get: () => 0 },
+      });
+      el.reset();
+      vi.advanceTimersByTime(2000);
+      expect(ninja(el).classList.contains("out")).toBe(false);
+      expect(ninja(el).hidden).toBe(true);
+
+      shown = true;
+      Object.defineProperties(el, {
+        offsetWidth: { get: () => 200 },
+        offsetHeight: { get: () => 80 },
+      });
+      el.refit();
+      vi.advanceTimersByTime(1000);
+      expect(ninja(el).classList.contains("out")).toBe(true);
+    } finally {
+      Reflect.deleteProperty(document.documentElement, "clientWidth");
+    }
+  });
+
+  it("逃げ先が同じ場所なら、並びの先にある別の場所へ出る", () => {
+    const el = mount(
+      `<${TAG} rank="jonin" spots="top 50%, top 50%, right 30%"><p>中身</p></${TAG}>`,
+      0,
+    );
+    vi.advanceTimersByTime(900);
+    ninja(el).click();
+    vi.advanceTimersByTime(1200);
+    const hole = ninja(el).closest<HTMLElement>(".hole");
+    expect(hole?.classList.contains("right")).toBe(true);
+    expect(hole?.style.getPropertyValue("--pos")).toBe("30%");
+  });
+
+  it("顔を出す前に縁が短くなったら、出る時に、収まる縁へ決め直す", () => {
+    const el = mount(
+      `<${TAG} rank="genin" spots="left 50%, top 50%"><button>送信</button></${TAG}>`,
+    );
+    let height = 36;
+    Object.defineProperties(el.firstElementChild as HTMLElement, {
+      offsetParent: { get: () => el },
+      offsetWidth: { get: () => 120 },
+      offsetHeight: { get: () => height },
+      offsetLeft: { get: () => 0 },
+      offsetTop: { get: () => 0 },
+    });
+    el.reset();
+    vi.advanceTimersByTime(300);
+    height = 24;
+    vi.advanceTimersByTime(700);
+    const hole = ninja(el).closest<HTMLElement>(".hole");
+    expect(hole?.classList.contains("top")).toBe(true);
+    expect(ninja(el).classList.contains("out")).toBe(true);
+  });
+
+  it("内側では、枠線を引いた長さで、縁に収まるかを決める", () => {
+    const el = mount(
+      `<${TAG} rank="genin" place="inside" spots="left 50%, top 50%"><button style="border: 2px solid">送信</button></${TAG}>`,
+    );
+    Object.defineProperties(el.firstElementChild as HTMLElement, {
+      offsetParent: { get: () => el },
+      offsetWidth: { get: () => 120 },
+      offsetHeight: { get: () => 32 },
+      offsetLeft: { get: () => 0 },
+      offsetTop: { get: () => 0 },
+    });
+    el.reset();
+    vi.advanceTimersByTime(900);
+    expect(ninja(el).closest(".hole")?.classList.contains("top")).toBe(true);
+
+    el.setAttribute("place", "outside");
+    el.reset();
+    vi.advanceTimersByTime(900);
+    expect(ninja(el).closest(".hole")?.classList.contains("left")).toBe(true);
+  });
+
+  it("文字を出す側を、縁の上の位置で決める(内側で、箱からはみ出さないため)", () => {
+    const fx = (el: HTMLElement) => el.shadowRoot?.querySelector<HTMLElement>(".fx");
+    const far = mount(`<${TAG} rank="genin" spots="top 80%"><p>中身</p></${TAG}>`);
+    vi.advanceTimersByTime(900);
+    ninja(far).click();
+    expect(fx(far)?.dataset.side).toBe("end");
+
+    const near = mount(`<${TAG} rank="genin" spots="top 20%"><p>中身</p></${TAG}>`);
+    vi.advanceTimersByTime(900);
+    ninja(near).click();
+    expect(fx(near)?.dataset.side).toBe("start");
   });
 });
 
