@@ -1,5 +1,5 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import KakureNinja, { parseSpots, pickRank } from "./index";
+import KakureNinja, { parseSpots, pickRank, sizeFor } from "./index";
 
 const TAG = "test-kakure-ninja";
 
@@ -45,6 +45,41 @@ describe("parseSpots", () => {
   });
 });
 
+describe("sizeFor", () => {
+  it("書いた大きさは、縁の長さに関わらず、そのまま使う", () => {
+    expect(sizeFor(20, "s")).toBe(30);
+    expect(sizeFor(20, "m")).toBe(46);
+    expect(sizeFor(20, "L")).toBe(60);
+  });
+
+  it("書かなければ、縁の長さに合わせて縮む。上限は m、下限は s", () => {
+    expect(sizeFor(300, null)).toBe(46);
+    expect(sizeFor(36, null)).toBe(36);
+    expect(sizeFor(30, "auto")).toBe(30);
+  });
+
+  it("縁が s より短ければ、出せない。長さが分からなければ、m にする", () => {
+    expect(sizeFor(29, null)).toBeNull();
+    expect(sizeFor(0, null)).toBe(46);
+  });
+});
+
+/** happy-dom は大きさを測れないので、包んだ物の箱を決め打ちで与える */
+function sized(el: KakureNinja, width: number, height: number): void {
+  const target = el.firstElementChild as HTMLElement;
+  Object.defineProperties(target, {
+    offsetParent: { get: () => el },
+    offsetWidth: { get: () => width },
+    offsetHeight: { get: () => height },
+    offsetLeft: { get: () => 0 },
+    offsetTop: { get: () => 0 },
+  });
+}
+
+function scale(el: HTMLElement): number {
+  return Number(ninja(el).closest<HTMLElement>(".hole")?.style.getPropertyValue("--k"));
+}
+
 describe("kakure-ninja", () => {
   beforeAll(() => {
     if (!customElements.get(TAG)) customElements.define(TAG, KakureNinja);
@@ -80,8 +115,8 @@ describe("kakure-ninja", () => {
 
     vi.advanceTimersByTime(900);
     expect(ninja(el).classList.contains("out")).toBe(true);
-    expect(ninja(el).parentElement?.classList.contains("right")).toBe(true);
-    expect(ninja(el).parentElement?.style.getPropertyValue("--pos")).toBe("40%");
+    expect(ninja(el).closest(".hole")?.classList.contains("right")).toBe(true);
+    expect(ninja(el).closest<HTMLElement>(".hole")?.style.getPropertyValue("--pos")).toBe("40%");
     expect(peek).toHaveBeenCalledTimes(1);
   });
 
@@ -98,7 +133,7 @@ describe("kakure-ninja", () => {
     expect(el.shadowRoot?.querySelector(".word")?.textContent).toBe("変わり身!");
 
     vi.advanceTimersByTime(500 + 600);
-    expect(ninja(el).parentElement?.classList.contains("left")).toBe(true);
+    expect(ninja(el).closest(".hole")?.classList.contains("left")).toBe(true);
     expect(ninja(el).classList.contains("out")).toBe(true);
     ninja(el).click();
     expect(kawarimi).toHaveBeenCalledTimes(1);
@@ -119,7 +154,7 @@ describe("kakure-ninja", () => {
     vi.advanceTimersByTime(3200);
     expect(ninja(el).classList.contains("out")).toBe(false);
     vi.advanceTimersByTime(450 + 700);
-    expect(ninja(el).parentElement?.classList.contains("right")).toBe(true);
+    expect(ninja(el).closest(".hole")?.classList.contains("right")).toBe(true);
     expect(ninja(el).classList.contains("out")).toBe(true);
   });
 
@@ -185,5 +220,43 @@ describe("kakure-ninja", () => {
 
     const upper = mount(`<${TAG} rank="Chunin"></${TAG}>`, 0);
     expect(upper.getAttribute("showing")).toBe("chunin");
+  });
+
+  it("size を書くと、その大きさで出る", () => {
+    const large = mount(`<${TAG} rank="genin" size="l"><p>中身</p></${TAG}>`);
+    expect(scale(large)).toBeCloseTo(60 / 46);
+    const small = mount(`<${TAG} rank="genin" size="s"><p>中身</p></${TAG}>`);
+    expect(scale(small)).toBeCloseTo(30 / 46);
+  });
+
+  it("size を書かなければ、出る縁の長さに合わせて縮む", () => {
+    const el = mount(
+      `<${TAG} rank="genin" spots="left 50%, top 50%"><button>送信</button></${TAG}>`,
+    );
+    sized(el, 120, 36);
+    el.reset();
+    expect(ninja(el).closest(".hole")?.classList.contains("left")).toBe(true);
+    expect(scale(el)).toBeCloseTo(36 / 46);
+
+    el.random = () => 0;
+    vi.advanceTimersByTime(900);
+    ninja(el).click();
+    vi.advanceTimersByTime(1200);
+    expect(ninja(el).closest(".hole")?.classList.contains("top")).toBe(true);
+    expect(scale(el)).toBe(1);
+  });
+
+  it("短すぎる縁は飛ばす。どの縁も短ければ、s で出す", () => {
+    const el = mount(`<${TAG} rank="genin" spots="left 50%, top 50%"><p>札</p></${TAG}>`);
+    sized(el, 120, 20);
+    el.reset();
+    expect(ninja(el).closest(".hole")?.classList.contains("top")).toBe(true);
+    expect(scale(el)).toBe(1);
+
+    const tiny = mount(`<${TAG} rank="genin" spots="left 50%, top 50%"><p>点</p></${TAG}>`);
+    sized(tiny, 20, 20);
+    tiny.reset();
+    expect(ninja(tiny).closest(".hole")?.classList.contains("left")).toBe(true);
+    expect(scale(tiny)).toBeCloseTo(30 / 46);
   });
 });

@@ -20,5 +20,19 @@
       "name": "jonin",
       "aim": "上忍。1.5 秒で引っ込み、でたらめに移る。変わり身は 80%"
     }
+  ],
+  "examples": [
+    {
+      "label": "カード(m のまま)",
+      "sample": "<article style=\"box-sizing:border-box;inline-size:13rem;padding:14px 18px;border:2px solid #17161c;border-radius:10px;background:#fffaf0;color:#17161c\"><h3 style=\"margin:0 0 6px;font-size:1.05rem\">からくり屋敷</h3><p style=\"margin:0\">回る壁、隠し階段、抜け穴。</p></article>"
+    },
+    {
+      "label": "ボタン(横の縁では縮む)",
+      "sample": "<button type=\"button\" style=\"box-sizing:border-box;block-size:36px;padding:0 18px;border:2px solid #17161c;border-radius:8px;background:#fffaf0;color:#17161c;font:inherit\">送信する</button>"
+    },
+    {
+      "label": "細い札(横の縁には出ない)",
+      "sample": "<p style=\"box-sizing:border-box;inline-size:11rem;block-size:24px;margin:0;padding:0 10px;border:2px solid #17161c;border-radius:6px;background:#fffaf0;color:#17161c;font-size:0.8rem;line-height:20px\">本日の合言葉</p>"
+    }
   ]
 }
