@@ -497,6 +497,7 @@ export default class KakureNinja extends HTMLElement {
       this.#emit("peek");
       if (info.stayMs === 0 || prefersReducedMotion()) return;
       this.#timer = setTimeout(() => {
+        this.#hadFocus = this.shadowRoot?.activeElement === this.#nin;
         this.#hide();
         this.#timer = setTimeout(() => {
           this.#move();

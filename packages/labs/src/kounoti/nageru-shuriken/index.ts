@@ -31,7 +31,7 @@ import { prefersReducedMotion } from "@ninja-ui/core/shared/a11y";
  * - part: `shuriken`
  *
  * 「動きを減らす」の時は、飛ばさずに、刺さった形だけを出す。揺れも出さない。
- * 個別に手裏剣を投げさせたくない物には、`data-no-shuriken` を書く。
+ * 個別に手裏剣を投げさせたくない物には、`data-no-shuriken` を書く(`always` の時は、これも見ない)。
  */
 
 const FLIGHT_MS = 240;
@@ -199,6 +199,9 @@ export default class NageruShuriken extends HTMLElement {
     this.#listening = undefined;
     for (const timer of this.#timers) clearTimeout(timer);
     this.#timers.clear();
+    // 消す予約も止めたので、残っている手裏剣は、ここで片付ける
+    this.#sky.replaceChildren();
+    this.#body.classList.remove("shake");
   }
 
   attributeChangedCallback(): void {
@@ -231,6 +234,8 @@ export default class NageruShuriken extends HTMLElement {
 
     const still = prefersReducedMotion();
     const land = (): void => {
+      // 飛んでいる間に消された時は、刺さらない
+      if (!star.isConnected || star.classList.contains("gone")) return;
       star.classList.remove("fly");
       star.classList.add("stuck");
       if (!still) this.#shake();

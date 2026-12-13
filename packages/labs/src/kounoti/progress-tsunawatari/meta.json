@@ -1,6 +1,6 @@
 {
   "author": "kounoti",
   "kind": "progress",
-  "aim": "綱の上を忍者が走って、城へ向かう。着くと旗が上がる",
+  "aim": "綱の上を忍者が歩いて、城へ向かう。着くと旗が上がる",
   "replaces": "progress.crowd-bar"
 }
