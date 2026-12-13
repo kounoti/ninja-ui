@@ -598,6 +598,73 @@ describe("kakure-ninja", () => {
     ninja(near).click();
     expect(fx(near)?.dataset.side).toBe("start");
   });
+
+  it("外側では、画面の端までの空きが足りない縁を飛ばす(横スクロールを増やさない)", () => {
+    let viewport = 375;
+    Object.defineProperty(document.documentElement, "clientWidth", {
+      configurable: true,
+      get: () => viewport,
+    });
+    try {
+      const el = mount(
+        `<${TAG} rank="genin" spots="right 50%, left 50%, top 50%"><p>中身</p></${TAG}>`,
+      );
+      const box = { offsetWidth: { get: () => 343 }, offsetHeight: { get: () => 120 } };
+      Object.defineProperties(el, box);
+      Object.defineProperties(el.firstElementChild as HTMLElement, {
+        ...box,
+        offsetParent: { get: () => el },
+        offsetLeft: { get: () => 0 },
+        offsetTop: { get: () => 0 },
+        getBoundingClientRect: {
+          value: () => ({ left: 16, right: 359, top: 300, bottom: 420, width: 343, height: 120 }),
+        },
+      });
+      el.reset();
+      vi.advanceTimersByTime(900);
+      expect(ninja(el).closest(".hole")?.classList.contains("top")).toBe(true);
+
+      viewport = 1000;
+      el.reset();
+      vi.advanceTimersByTime(900);
+      expect(ninja(el).closest(".hole")?.classList.contains("right")).toBe(true);
+
+      viewport = 375;
+      el.setAttribute("place", "inside");
+      el.reset();
+      vi.advanceTimersByTime(900);
+      expect(ninja(el).closest(".hole")?.classList.contains("right")).toBe(true);
+    } finally {
+      Reflect.deleteProperty(document.documentElement, "clientWidth");
+    }
+  });
+
+  it("どの縁にも出せない時は、書いた大きさのまま、今の縁に出す", () => {
+    Object.defineProperty(document.documentElement, "clientWidth", {
+      configurable: true,
+      get: () => 375,
+    });
+    try {
+      const el = mount(`<${TAG} rank="genin" size="l" spots="right 50%"><p>中身</p></${TAG}>`);
+      const box = { offsetWidth: { get: () => 343 }, offsetHeight: { get: () => 120 } };
+      Object.defineProperties(el, box);
+      Object.defineProperties(el.firstElementChild as HTMLElement, {
+        ...box,
+        offsetParent: { get: () => el },
+        offsetLeft: { get: () => 0 },
+        offsetTop: { get: () => 0 },
+        getBoundingClientRect: {
+          value: () => ({ left: 16, right: 359, top: 300, bottom: 420, width: 343, height: 120 }),
+        },
+      });
+      el.reset();
+      vi.advanceTimersByTime(900);
+      expect(ninja(el).classList.contains("out")).toBe(true);
+      expect(scale(el)).toBeCloseTo(60 / 46);
+    } finally {
+      Reflect.deleteProperty(document.documentElement, "clientWidth");
+    }
+  });
 });
 
 describe("awayFrom", () => {
