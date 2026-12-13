@@ -50,6 +50,7 @@ describe("sizeFor", () => {
     expect(sizeFor(20, "s")).toBe(30);
     expect(sizeFor(20, "m")).toBe(46);
     expect(sizeFor(20, "L")).toBe(60);
+    expect(sizeFor(300, "constructor")).toBe(46);
   });
 
   it("書かなければ、縁の長さに合わせて縮む。上限は m、下限は s", () => {
@@ -92,11 +93,11 @@ describe("kakure-ninja", () => {
   });
 
   it("位を書くと、その位になる。書かなければ、割合で決まる", () => {
-    const fixed = mount(`<${TAG} rank="jonin"></${TAG}>`);
+    const fixed = mount(`<${TAG} rank="jonin"><p>中身</p></${TAG}>`);
     expect(fixed.getAttribute("showing")).toBe("jonin");
     expect(ninja(fixed).getAttribute("aria-label")).toBe("隠れている上忍");
 
-    const drawn = mount(`<${TAG}></${TAG}>`);
+    const drawn = mount(`<${TAG}><p>中身</p></${TAG}>`);
     drawn.random = () => 0.7;
     drawn.reset();
     expect(drawn.getAttribute("showing")).toBe("chunin");
@@ -105,7 +106,7 @@ describe("kakure-ninja", () => {
   });
 
   it("少しして顔を出し、peek を出す。顔を出す前は押せない", () => {
-    const el = mount(`<${TAG} rank="genin" spots="right 40%"></${TAG}>`);
+    const el = mount(`<${TAG} rank="genin" spots="right 40%"><p>中身</p></${TAG}>`);
     const peek = vi.fn();
     const found = vi.fn();
     el.addEventListener("peek", peek);
@@ -121,7 +122,7 @@ describe("kakure-ninja", () => {
   });
 
   it("変わり身で逃げ、次の場所へ移る。回数を使い切ると、必ず見つかる", () => {
-    const el = mount(`<${TAG} rank="genin" spots="top 20%, left 60%" once></${TAG}>`, 0);
+    const el = mount(`<${TAG} rank="genin" spots="top 20%, left 60%" once><p>中身</p></${TAG}>`, 0);
     const kawarimi = vi.fn();
     const found = vi.fn();
     el.addEventListener("kawarimi", kawarimi);
@@ -148,7 +149,7 @@ describe("kakure-ninja", () => {
   });
 
   it("中忍は、時間が経つと引っ込み、次の場所で顔を出す", () => {
-    const el = mount(`<${TAG} rank="chunin" spots="top 20%, right 50%"></${TAG}>`);
+    const el = mount(`<${TAG} rank="chunin" spots="top 20%, right 50%"><p>中身</p></${TAG}>`);
     vi.advanceTimersByTime(900);
     expect(ninja(el).classList.contains("out")).toBe(true);
     vi.advanceTimersByTime(3200);
@@ -159,7 +160,7 @@ describe("kakure-ninja", () => {
   });
 
   it("見つけると、少しして、次の忍者が来る。位は決め直す", () => {
-    const el = mount(`<${TAG}></${TAG}>`);
+    const el = mount(`<${TAG}><p>中身</p></${TAG}>`);
     el.random = () => 0.99;
     el.reset();
     expect(el.getAttribute("showing")).toBe("jonin");
@@ -173,23 +174,47 @@ describe("kakure-ninja", () => {
     expect(el.getAttribute("showing")).toBe("genin");
   });
 
-  it("キーボードで見つけた後、焦点は包んだ中身の側へ移る。変わり身の間は、忍者に残る", () => {
+  it("変わり身の後、出直した忍者へ焦点を戻す。見つけた後は、包んだ中身の側へ渡す", () => {
     const el = mount(`<${TAG} rank="jonin"><p>中身</p></${TAG}>`, 0);
     vi.advanceTimersByTime(1000);
     ninja(el).focus();
     ninja(el).click();
+    // ブラウザは、見えなくなった忍者から焦点を外す
+    ninja(el).blur();
+    expect(el.shadowRoot?.activeElement).toBeNull();
+    vi.advanceTimersByTime(1200);
     expect(el.shadowRoot?.activeElement).toBe(ninja(el));
 
     el.random = () => 0.99;
-    vi.advanceTimersByTime(1200);
     ninja(el).click();
+    ninja(el).blur();
     vi.advanceTimersByTime(500);
     expect(ninja(el).hidden).toBe(true);
     expect(el.shadowRoot?.activeElement).toBe(el.shadowRoot?.querySelector(".body"));
   });
 
+  it("利用者が他へ焦点を移していたら、奪い返さない", () => {
+    document.body.innerHTML = `<${TAG} rank="jonin"><p>中身</p></${TAG}><button id="next">次</button>`;
+    const el = document.body.firstElementChild as KakureNinja;
+    const next = document.getElementById("next") as HTMLButtonElement;
+    el.random = () => 0;
+    vi.advanceTimersByTime(1000);
+    ninja(el).focus();
+    ninja(el).click();
+    next.focus();
+    vi.advanceTimersByTime(1200);
+    expect(document.activeElement).toBe(next);
+
+    ninja(el).focus();
+    el.random = () => 0.99;
+    ninja(el).click();
+    next.focus();
+    vi.advanceTimersByTime(500);
+    expect(document.activeElement).toBe(next);
+  });
+
   it("内部の変数を、包んだ中身へ伝わる所(host)に置かない", () => {
-    const el = mount(`<${TAG} rank="genin"><p>中身</p></${TAG}>`);
+    const el = mount(`<${TAG} rank="genin"><p>中身</p><p>中身</p></${TAG}>`);
     vi.advanceTimersByTime(1000);
     ninja(el).click();
     expect(el.getAttribute("style") ?? "").not.toContain("--");
@@ -201,12 +226,12 @@ describe("kakure-ninja", () => {
   });
 
   it("包んだ中身は、ふだんは焦点を受けない", () => {
-    const el = mount(`<${TAG} rank="genin"><p>中身</p></${TAG}>`);
+    const el = mount(`<${TAG} rank="genin"><p>中身</p><p>中身</p></${TAG}>`);
     expect(el.shadowRoot?.querySelector(".body")?.hasAttribute("tabindex")).toBe(false);
   });
 
   it("繋がっていない時の reset は、何も始めない", () => {
-    const el = mount(`<${TAG} rank="chunin"></${TAG}>`);
+    const el = mount(`<${TAG} rank="chunin"><p>中身</p></${TAG}>`);
     el.remove();
     expect(vi.getTimerCount()).toBe(0);
     el.reset();
@@ -214,24 +239,24 @@ describe("kakure-ninja", () => {
   });
 
   it("odds が空なら既定の割合を使う。rank は大文字でも読む", () => {
-    const blank = mount(`<${TAG} odds=""></${TAG}>`);
+    const blank = mount(`<${TAG} odds=""><p>中身</p></${TAG}>`);
     blank.reset();
     expect(blank.getAttribute("showing")).toBe("jonin");
 
-    const upper = mount(`<${TAG} rank="Chunin"></${TAG}>`, 0);
+    const upper = mount(`<${TAG} rank="Chunin"><p>中身</p></${TAG}>`, 0);
     expect(upper.getAttribute("showing")).toBe("chunin");
   });
 
   it("size を書くと、その大きさで出る", () => {
-    const large = mount(`<${TAG} rank="genin" size="l"><p>中身</p></${TAG}>`);
+    const large = mount(`<${TAG} rank="genin" size="l"><p>中身</p><p>中身</p></${TAG}>`);
     expect(scale(large)).toBeCloseTo(60 / 46);
-    const small = mount(`<${TAG} rank="genin" size="s"><p>中身</p></${TAG}>`);
+    const small = mount(`<${TAG} rank="genin" size="s"><p>中身</p><p>中身</p></${TAG}>`);
     expect(scale(small)).toBeCloseTo(30 / 46);
   });
 
   it("size を書かなければ、出る縁の長さに合わせて縮む", () => {
     const el = mount(
-      `<${TAG} rank="genin" spots="left 50%, top 50%"><button>送信</button></${TAG}>`,
+      `<${TAG} rank="genin" spots="left 50%, top 50%"><button>送信</button><p>中身</p></${TAG}>`,
     );
     sized(el, 120, 36);
     el.reset();
@@ -247,16 +272,112 @@ describe("kakure-ninja", () => {
   });
 
   it("短すぎる縁は飛ばす。どの縁も短ければ、s で出す", () => {
-    const el = mount(`<${TAG} rank="genin" spots="left 50%, top 50%"><p>札</p></${TAG}>`);
+    const el = mount(
+      `<${TAG} rank="genin" spots="left 50%, top 50%"><p>札</p><p>中身</p></${TAG}>`,
+    );
     sized(el, 120, 20);
     el.reset();
     expect(ninja(el).closest(".hole")?.classList.contains("top")).toBe(true);
     expect(scale(el)).toBe(1);
 
-    const tiny = mount(`<${TAG} rank="genin" spots="left 50%, top 50%"><p>点</p></${TAG}>`);
+    const tiny = mount(
+      `<${TAG} rank="genin" spots="left 50%, top 50%"><p>点</p><p>中身</p></${TAG}>`,
+    );
     sized(tiny, 20, 20);
     tiny.reset();
     expect(ninja(tiny).closest(".hole")?.classList.contains("left")).toBe(true);
     expect(scale(tiny)).toBeCloseTo(30 / 46);
+  });
+
+  it("枠を、包んだ最初の要素の箱に重ねる", () => {
+    const el = mount(`<${TAG} rank="genin"><p>中身</p></${TAG}>`);
+    const target = el.firstElementChild as HTMLElement;
+    Object.defineProperties(el, {
+      clientWidth: { get: () => 300 },
+      clientHeight: { get: () => 120 },
+    });
+    Object.defineProperties(target, {
+      offsetParent: { get: () => el },
+      offsetWidth: { get: () => 200 },
+      offsetHeight: { get: () => 80 },
+      offsetLeft: { get: () => 16 },
+      offsetTop: { get: () => 12 },
+    });
+    el.reset();
+    const frame = el.shadowRoot?.querySelector<HTMLElement>(".frame");
+    expect(frame?.style.inset).toBe("12px 84px 28px 16px");
+  });
+
+  it("中身が無い間は出さない。中身が入ると、出る", async () => {
+    const el = mount(`<${TAG} rank="genin"></${TAG}>`);
+    const peek = vi.fn();
+    el.addEventListener("peek", peek);
+    vi.advanceTimersByTime(2000);
+    expect(peek).not.toHaveBeenCalled();
+    expect(ninja(el).hidden).toBe(true);
+
+    el.innerHTML = "<p>中身</p>";
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(peek).toHaveBeenCalledTimes(1);
+  });
+
+  it("出ている縁が短くなったら、収まる縁へ移る", () => {
+    const el = mount(
+      `<${TAG} rank="genin" spots="left 50%, top 50%"><button>送信</button></${TAG}>`,
+    );
+    let height = 36;
+    const target = el.firstElementChild as HTMLElement;
+    Object.defineProperties(target, {
+      offsetParent: { get: () => el },
+      offsetWidth: { get: () => 120 },
+      offsetHeight: { get: () => height },
+      offsetLeft: { get: () => 0 },
+      offsetTop: { get: () => 0 },
+    });
+    el.reset();
+    vi.advanceTimersByTime(900);
+    expect(ninja(el).closest(".hole")?.classList.contains("left")).toBe(true);
+
+    height = 24;
+    el.refit();
+    vi.advanceTimersByTime(1200);
+    expect(ninja(el).closest(".hole")?.classList.contains("top")).toBe(true);
+    expect(ninja(el).classList.contains("out")).toBe(true);
+    expect(scale(el)).toBe(1);
+  });
+
+  it("属性を同じ値で書き直しても、やり直さない。size を変えても、位は引き直さない", () => {
+    const el = mount(`<${TAG} spots="top 50%"><p>中身</p></${TAG}>`);
+    el.reset();
+    expect(el.getAttribute("showing")).toBe("jonin");
+    vi.advanceTimersByTime(900);
+    expect(ninja(el).classList.contains("out")).toBe(true);
+
+    el.random = () => 0;
+    el.setAttribute("spots", "top 50%");
+    expect(ninja(el).classList.contains("out")).toBe(true);
+    el.setAttribute("size", "l");
+    expect(el.getAttribute("showing")).toBe("jonin");
+    expect(scale(el)).toBeCloseTo(60 / 46);
+  });
+
+  it('once で終わった物は、付け直しても復活しない。once="false" は、書いていないのと同じ', () => {
+    const el = mount(`<${TAG} rank="genin" once><p>中身</p></${TAG}>`);
+    vi.advanceTimersByTime(900);
+    ninja(el).click();
+    vi.advanceTimersByTime(500);
+    const parent = el.parentElement as HTMLElement;
+    el.remove();
+    parent.append(el);
+    vi.advanceTimersByTime(5000);
+    expect(ninja(el).hidden).toBe(true);
+    expect(el.hasAttribute("found")).toBe(true);
+
+    const again = mount(`<${TAG} rank="genin" once="false"><p>中身</p></${TAG}>`);
+    vi.advanceTimersByTime(900);
+    ninja(again).click();
+    vi.advanceTimersByTime(450 + 3200 + 900);
+    expect(again.hasAttribute("found")).toBe(false);
+    expect(ninja(again).classList.contains("out")).toBe(true);
   });
 });

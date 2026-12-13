@@ -20,7 +20,7 @@ import { prefersReducedMotion } from "@ninja-ui/core/shared/a11y";
  * - `rank`: genin / chunin / jonin。書くと、その位に決まる(`variant` でも同じ。omakase は「書かない」と同じ)
  * - `odds`: 出る割合を、下忍・中忍・上忍の順に書く(例: "1 1 2")。`rank` が無い時だけ使う
  * - `spots`: 顔を出す場所の並び(例: "top 25%, right 40%")。縁は top / right / bottom / left
- * - `once`: 見つけたら、そこで終わる
+ * - `once`: 見つけたら、そこで終わる(`once="false"` は、書いていないのと同じ)
  * - `size`: 忍者の大きさ。s(30px)/ m(46px)/ l(60px)。
  *   書かなければ、出る縁の長さに合わせて、m を上限に縮む。s より短い縁には出ない
  *   (どの縁も短ければ、s で出す)
@@ -28,7 +28,9 @@ import { prefersReducedMotion } from "@ninja-ui/core/shared/a11y";
  * 見つけると、少しして、次の忍者が来る(位は決め直す)。`once` を書くと、来ない。
  * 見つかっている間は `found` 属性が付く。今の位は `showing` 属性に出る。
  * イベント: `peek`(顔を出した)、`kawarimi`(逃げた)、`found`(見つけた)。どれも `detail.rank` に位が入る。
- * `reset()` で、最初からやり直す。
+ * `reset()` で、最初からやり直す。`size` の他の属性を変えた時も、やり直す。
+ * `refit()` で、置き場所を測り直す。大きさの変化は自動で追うので、位置だけを動かした時に呼ぶ。
+ * 中身が空の間と、中身が見えない間は、出ない。
  *
  * 外から変えられる所: `--ninja-vermilion`(鉢巻の色)、`--ninja-ink`(墨の色)、`--ninja-paper`(紙の色)、
  * `--ninja-peek`(縁の外へ出る長さ。m の時の値で、既定は 26px。大きさに比例する)、part: `ninja`、`word`(出る文字)
@@ -37,6 +39,8 @@ import { prefersReducedMotion } from "@ninja-ui/core/shared/a11y";
  * 中身の大きさや背景には頼らない。
  *
  * 置く時の条件:
+ * - この部品は `display: block` の箱になる。文中の物や、flex / grid の子を包む時は、
+ *   この部品の側に `display` や `flex` などを書く
  * - 縁の外に、空きが要る。忍者は縁の外へ 26px(上忍の刀は 40px)、文字は 52px ほど出て、
  *   そこにある物に重なる。重なった所は、忍者が押される。
  *   空きが取れない時は、`--ninja-peek` を小さくするか、`spots` で空いている縁だけを選ぶ
@@ -109,7 +113,7 @@ export const SIZES = { s: 30, m: 46, l: 60 } as const;
  */
 export function sizeFor(length: number, given: string | null): number | null {
   const name = (given ?? "").trim().toLowerCase();
-  if (name in SIZES) return SIZES[name as keyof typeof SIZES];
+  if (Object.hasOwn(SIZES, name)) return SIZES[name as keyof typeof SIZES];
   if (!(length > 0)) return SIZES.m;
   if (length < SIZES.s) return null;
   return Math.min(SIZES.m, length);
@@ -168,7 +172,7 @@ template.innerHTML = `
   }
   .hole {
     --along: clamp(calc(-1 * var(--pad)), calc(var(--pos) - var(--s) / 2 - var(--pad)), calc(100% - var(--s) - var(--pad)));
-    --deep: calc(var(--out) + 16px * var(--k));
+    --deep: calc(var(--out) + 22px * var(--k));
     --turn: 0deg;
     position: absolute;
     overflow: hidden;
@@ -499,6 +503,10 @@ export default class KakureNinja extends HTMLElement {
   #sizes: ResizeObserver | undefined;
   /** 押した時に、忍者に焦点があったか。逃げた先でも、続けて押せるようにする */
   #hadFocus = false;
+  /** 接続が済んだか。読み込み時に、属性の数だけやり直すのを防ぐ */
+  #ready = false;
+  /** 隠れる物が無くて待っている間の、出るまでの待ち時間(ms) */
+  #waiting: number | undefined;
   #fx: HTMLElement;
   #word: HTMLElement;
   #say: HTMLElement;
@@ -527,11 +535,16 @@ export default class KakureNinja extends HTMLElement {
   }
 
   connectedCallback(): void {
+    this.#ready = true;
     this.#watch();
+    // once で終わった物は、付け直しても復活させない
+    if (this.hasAttribute("found") && this.#once()) return;
     this.reset();
   }
 
   disconnectedCallback(): void {
+    this.#ready = false;
+    this.#waiting = undefined;
     clearTimeout(this.#timer);
     this.#sizes?.disconnect();
     this.#sizes = undefined;
@@ -542,13 +555,13 @@ export default class KakureNinja extends HTMLElement {
     this.#sizes?.disconnect();
     this.#sizes = undefined;
     if (!this.isConnected) return;
-    const target = this.#slot.assignedElements()[0];
-    if (target && typeof ResizeObserver === "function") {
-      this.#sizes = new ResizeObserver(() => this.#fit());
+    if (typeof ResizeObserver === "function") {
+      const target = this.#slot.assignedElements()[0];
+      this.#sizes = new ResizeObserver(() => this.refit());
       this.#sizes.observe(this);
-      this.#sizes.observe(target);
+      if (target) this.#sizes.observe(target);
     }
-    this.#fit();
+    this.refit();
   }
 
   /** 包んだ最初の要素。箱を測れない時は null */
@@ -563,7 +576,7 @@ export default class KakureNinja extends HTMLElement {
   }
 
   /** 枠を、包んだ最初の要素の箱に重ねる。測れない時は、この部品の箱に重ねる */
-  #fit(): void {
+  #overlay(): void {
     const target = this.#target();
     if (target) {
       const right = this.clientWidth - target.offsetLeft - target.offsetWidth;
@@ -572,8 +585,64 @@ export default class KakureNinja extends HTMLElement {
     } else {
       this.#frame.style.inset = "";
     }
+  }
+
+  /**
+   * 置き場所を測り直す。包んだ物の大きさが変わった時は、自動で呼ばれる。
+   * 大きさを変えずに位置だけを動かした時は、これを呼ぶ。
+   */
+  refit(): void {
+    if (!this.isConnected) return;
+    this.#overlay();
+    if (this.#waiting !== undefined) {
+      if (this.#blank()) return;
+      const delay = this.#waiting;
+      this.#waiting = undefined;
+      this.#place(delay);
+      return;
+    }
+    if (this.#nin.classList.contains("out") && this.#lost()) {
+      // 居場所が無くなった。引っ込んで、出られる所から出直す
+      clearTimeout(this.#timer);
+      this.#hadFocus = this.shadowRoot?.activeElement === this.#nin;
+      this.#hide();
+      this.#timer = setTimeout(() => this.#place(AGAIN_MS), RETREAT_MS);
+      return;
+    }
     const edge = this.#spots[this.#at % this.#spots.length]?.[0];
     if (edge) this.#scale(this.#sizeAt(edge) ?? SIZES.s);
+  }
+
+  /** 隠れる物が無いか。中身が空の時と、箱が潰れている(見えない)時 */
+  #blank(): boolean {
+    const filled = this.#slot
+      .assignedNodes()
+      .some((node) => node.nodeType === Node.ELEMENT_NODE || node.textContent?.trim());
+    if (!filled) return true;
+    // 大きさを測れない環境では、箱の大きさでは判断しない
+    if (!(this.ownerDocument.documentElement.clientWidth > 0)) return false;
+    const box = this.#target() ?? this;
+    return !(box.offsetWidth > 0 && box.offsetHeight > 0);
+  }
+
+  /** 今の縁に、居られなくなったか。隠れる物が無い時と、縁が短くなり、他に出られる縁がある時 */
+  #lost(): boolean {
+    if (this.#blank()) return true;
+    const edge = this.#spots[this.#at % this.#spots.length]?.[0];
+    if (!edge || this.#sizeAt(edge) !== null) return false;
+    return this.#spots.some(([other]) => this.#sizeAt(other) !== null);
+  }
+
+  /** 焦点を動かしてよいか。利用者が他へ焦点を移していたら、奪わない */
+  #focusFree(): boolean {
+    const here = (this.getRootNode() as Document | ShadowRoot).activeElement;
+    const top = this.ownerDocument.activeElement;
+    return here === this || !top || top === this.ownerDocument.body;
+  }
+
+  #once(): boolean {
+    const value = this.getAttribute("once");
+    return value !== null && value.trim().toLowerCase() !== "false";
   }
 
   /** その縁に出す時の、忍者の大きさ(px)。出せない縁なら null */
@@ -584,13 +653,14 @@ export default class KakureNinja extends HTMLElement {
   }
 
   #scale(px: number): void {
-    const k = String(px / SIZES.m);
-    this.#hole.style.setProperty("--k", k);
-    this.#fx.style.setProperty("--k", k);
+    this.#hole.style.setProperty("--k", String(px / SIZES.m));
   }
 
-  attributeChangedCallback(): void {
-    if (this.isConnected) this.reset();
+  attributeChangedCallback(name: string, old: string | null, value: string | null): void {
+    if (!this.#ready || old === value) return;
+    // 大きさだけを変えた時は、位を決め直さない
+    if (name === "size") this.refit();
+    else this.reset();
   }
 
   /** 最初からやり直す。位を書いていなければ、決め直す */
@@ -611,6 +681,7 @@ export default class KakureNinja extends HTMLElement {
     this.#at = 0;
     this.#dodges = 0;
     this.#hadFocus = false;
+    this.#waiting = undefined;
     this.removeAttribute("found");
     this.setAttribute("showing", this.#rank);
     this.#nin.setAttribute("aria-label", `隠れている${RANKS[this.#rank].label}`);
@@ -620,6 +691,14 @@ export default class KakureNinja extends HTMLElement {
   /** 忍者を今の隠れ場所に置き、delay の後に顔を出す */
   #place(delay: number): void {
     const info = RANKS[this.#rank];
+    if (this.#blank()) {
+      // 隠れる物が無い間は出さない。中身が入るか、箱が出来たら、refit から出直す
+      this.#nin.hidden = true;
+      this.#hide();
+      this.#waiting = delay;
+      return;
+    }
+    this.#overlay();
     // 忍者が収まらない縁は飛ばす。どの縁にも収まらなければ、今の縁に s で出す
     const count = this.#spots.length;
     let px: number | null = null;
@@ -638,9 +717,14 @@ export default class KakureNinja extends HTMLElement {
     void this.#seat.offsetWidth;
     this.#seat.style.transition = "";
     this.#timer = setTimeout(() => {
+      // 待つ間に居場所が無くなっていたら、決め直す
+      if (this.#lost()) {
+        this.#place(0);
+        return;
+      }
       this.#nin.classList.add("out");
       this.#hole.classList.add("show");
-      if (this.#hadFocus) this.#nin.focus({ preventScroll: true });
+      if (this.#hadFocus && this.#focusFree()) this.#nin.focus({ preventScroll: true });
       this.#hadFocus = false;
       this.#emit("peek");
       if (info.stayMs === 0 || prefersReducedMotion()) return;
@@ -690,18 +774,20 @@ export default class KakureNinja extends HTMLElement {
     this.#timer = setTimeout(() => {
       this.#nin.hidden = true;
       // 忍者を消すと焦点が行き場を失うので、包んだ中身の側へ渡す。渡す時だけ、焦点を受けられるようにする
-      if (this.#hadFocus) {
+      if (this.#hadFocus && this.#focusFree()) {
         this.#body.tabIndex = -1;
         this.#body.focus({ preventScroll: true });
       }
       this.#hadFocus = false;
-      if (this.hasAttribute("once")) return;
+      if (this.#once()) return;
       this.#timer = setTimeout(() => this.reset(), NEXT_NINJA_MS);
     }, RETREAT_MS);
   }
 
   /** 忍者が居た所に、煙と文字を出す。変わり身の時は、丸太も残す */
   #show(kind: "kawarimi" | "found", [edge, position]: Spot, text: string): void {
+    // 煙は、押した時の忍者の大きさで出す。出ている間に忍者の大きさが変わっても、引きずられない
+    this.#fx.style.setProperty("--k", this.#hole.style.getPropertyValue("--k") || "1");
     this.#fx.style.setProperty("--pos", position);
     this.#word.textContent = text;
     this.#say.textContent = text;
