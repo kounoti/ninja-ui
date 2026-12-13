@@ -95,6 +95,8 @@ const PARTS = [
 
 /** 小判が弾ける高さ。鍵の札のすぐ下 */
 const KOBAN_Y = 84;
+/** 鍵の札を出しておく時間 */
+const KEY_MS = 8000;
 /** 刷毛が通り過ぎた後、次の操作を受け付けるまで */
 const SETTLE_MS = 150;
 /** 玄関で、導火線が燃え始めるまで */
@@ -176,7 +178,7 @@ const nav = need<HTMLElement>("nav");
 const tag = need<HTMLElement>("tag");
 const mark = need<HTMLElement>("mark");
 const count = need<HTMLElement>("count");
-const nin = need<HTMLElement & { reset(): void }>("nin");
+const nin = need<HTMLElement & { reset?: () => void }>("nin");
 const stars = need<HTMLElement & { throwAt?: (x: number, y: number) => void }>("stars");
 const key = need<HTMLElement>("key");
 const iwai = need<HTMLElement & { fire?: (x?: number, y?: number) => void; stop?: () => void }>(
@@ -212,6 +214,7 @@ let toastAt = 0;
 let toastText = "保存しました";
 let toastTimer: ReturnType<typeof setTimeout> | undefined;
 let sealTimer: ReturnType<typeof setTimeout> | undefined;
+let keyTimer: ReturnType<typeof setTimeout> | undefined;
 /** 待つ部屋の、進み具合(0〜100)と、叩いて上がった勢い */
 let load = 0;
 let boost = 0;
@@ -248,7 +251,7 @@ function placeNinja(): void {
   nin.hidden = false;
   nin.setAttribute("rank", rank);
   nin.setAttribute("spots", room.spots.map((spot) => spot.join(" ")).join(", "));
-  nin.reset();
+  nin.reset?.();
 }
 
 /** 忍者を見つけた。煙と字は部品が出すので、ここでは数だけ進める */
@@ -260,6 +263,8 @@ function catchNinja(): void {
     setTimeout(() => {
       key.textContent = "隠し部屋の鍵を手に入れた。玄関の壁が怪しい";
       replay(key, "on");
+      clearTimeout(keyTimer);
+      keyTimer = setTimeout(() => key.classList.remove("on"), KEY_MS);
       fx.party();
       if (!motion.matches) iwai.fire?.(stage.clientWidth / 2, KOBAN_Y);
       markSuspicious();
@@ -633,6 +638,8 @@ function render(index: number): void {
 }
 
 function go(index: number): void {
+  // 最初の部屋が出るまでは、替えない
+  if (current < 0) return;
   if (busy || index === current || index < 0 || index >= roomCount()) return;
   if (motion.matches) {
     render(index);
@@ -775,7 +782,12 @@ for (const el of document.querySelectorAll(".fusuma")) {
 await Promise.all(
   PARTS.map(async (partKey) => {
     const lab = findLab(partKey);
-    if (lab) await defineLab(lab);
+    if (!lab) return;
+    try {
+      await defineLab(lab);
+    } catch {
+      // 部品を 1 つ読めなくても、入口は出す
+    }
   }),
 );
 

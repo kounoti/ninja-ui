@@ -94,6 +94,17 @@ export function isControl(path: EventTarget[], within: Element | null): boolean 
   return false;
 }
 
+/** 押した位置。キーボードなどで押した時は位置が無いので、押した物の真ん中にする */
+function pressPoint(event: MouseEvent): { x: number; y: number } {
+  const target = event.composedPath()[0];
+  const noPoint = event.detail === 0 && event.clientX === 0 && event.clientY === 0;
+  if (noPoint && target instanceof Element) {
+    const box = target.getBoundingClientRect();
+    return { x: box.left + box.width / 2, y: box.top + box.height / 2 };
+  }
+  return { x: event.clientX, y: event.clientY };
+}
+
 const template = document.createElement("template");
 template.innerHTML = `
 <style>
@@ -245,8 +256,9 @@ export default class NageruShuriken extends HTMLElement {
     const page = this.#page();
     if (!this.hasAttribute("always") && isControl(event.composedPath(), page ? null : this)) return;
     const box = this.getBoundingClientRect();
-    const x = event.clientX - box.left;
-    const y = event.clientY - box.top;
+    const point = pressPoint(event);
+    const x = point.x - box.left;
+    const y = point.y - box.top;
     if (page && (x < 0 || y < 0 || x > box.width || y > box.height)) return;
     this.throwAt(x, y);
   };
