@@ -32,6 +32,8 @@ template.innerHTML = `
     --paper: var(--ninja-paper, #f3ecdf);
     --accent: var(--ninja-vermilion, #c8452c);
     --castle: 2rem;
+    /* 綱の長さ。城の土台に、少し潜り込ませる */
+    --rope: calc(100% - var(--castle) + 4px);
   }
   :host([hidden]) { display: none; }
 
@@ -44,12 +46,13 @@ template.innerHTML = `
     border-radius: 3px;
   }
   .rope {
-    inline-size: calc(100% - var(--castle) + 4px);
+    inline-size: var(--rope);
     background: repeating-linear-gradient(115deg, #c9ab7a 0 5px, #9a7d50 5px 8px);
     box-shadow: 0 0 0 1.5px var(--ink);
   }
+  /* 墨の部分。着いた時に、綱の端まで届く */
   .walked {
-    inline-size: calc(var(--p) * (100% - var(--castle)));
+    inline-size: calc(var(--p) * var(--rope));
     background: var(--ink);
     transition: inline-size 300ms linear;
   }
