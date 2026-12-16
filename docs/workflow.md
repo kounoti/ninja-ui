@@ -44,6 +44,7 @@ pnpm promote kounoti/button-shizumu
 ```
 
 - `packages/core/src/components/button/` に `ninja-button.ts` として入り、入口に 1 行足される。
+- 自分のフォルダの直下に置いた、案の間で共有するファイル(`../kemuri-base` のように読む物)も、一緒に入る。
 - 試作の側は消さない。どの案から生まれたかを辿れるようにする。
 - 1 つの種類に採用するのは 1 つ。入れ替える時は `--force`。
 - ブランチは `core/<種類>`。`develop` に向けたプルリクエストで、3 人のうち 1 人以上が見る。
