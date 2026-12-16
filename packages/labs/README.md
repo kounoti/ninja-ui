@@ -14,6 +14,11 @@ src/
       └─ NOTES.md     任意。考えたこと
 ```
 
+自分の案の間で同じコードを使う時は、自分のフォルダの直下に置けます
+(例: `src/kounoti/kemuri-base.ts` を、`toast-kemuri` と `tabs-kawarimi` が `../kemuri-base` で読む)。
+採用(`pnpm promote`)の時は、このファイルも一緒に core へ写ります。
+他の案のフォルダの中や、他の人のフォルダは、読まないでください。採用の時に写せません。
+
 ひな形はコマンドで作れます。
 
 ```bash
