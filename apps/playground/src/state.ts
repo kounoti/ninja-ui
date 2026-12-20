@@ -9,6 +9,9 @@ export type View = (typeof VIEWS)[number];
 export const WIDTHS = ["full", "pc", "tablet", "phone"] as const;
 export type Width = (typeof WIDTHS)[number];
 
+export const FONTS = ["yuji-boku", "kaisei-decol", "reggae-one", "dotgothic16", "none"] as const;
+export type PreviewFont = (typeof FONTS)[number];
+
 /**
  * 種類 → 当てる案。null は「元のまま」。
  * 見た目違い(variant)を選んだ時は、`kimatata/button-wood@carved` のように後ろに付く。
@@ -19,6 +22,8 @@ export type Picks = Record<string, string | null>;
 export interface State {
   view: View;
   width: Width;
+  /** アフター側で使う書体 */
+  font: PreviewFont;
   /** 触り比べで見る種類 */
   kind: string | null;
   /** URL に明示された選択だけ。既定は resolvePicks が埋める */
@@ -29,7 +34,10 @@ const NONE = "-";
 const VARIANT_MARK = "@";
 
 /** `kimatata/button-wood@carved` を、案の名前と見た目に分ける */
-export function splitPick(pick: string): { key: string; variant: string | null } {
+export function splitPick(pick: string): {
+  key: string;
+  variant: string | null;
+} {
   const at = pick.indexOf(VARIANT_MARK);
   if (at < 0) return { key: pick, variant: null };
   return { key: pick.slice(0, at), variant: pick.slice(at + 1) || null };
@@ -56,6 +64,7 @@ export function parseState(search: string): State {
   return {
     view: oneOf(VIEWS, params.get("view"), "split"),
     width: oneOf(WIDTHS, params.get("w"), "full"),
+    font: oneOf(FONTS, params.get("font"), "yuji-boku"),
     kind: params.get("kind"),
     picks,
   };
@@ -71,6 +80,7 @@ export function serializeState(state: State): string {
   const params = new URLSearchParams();
   params.set("view", state.view);
   if (state.width !== "full") params.set("w", state.width);
+  if (state.font !== "yuji-boku") params.set("font", state.font);
   if (state.kind) params.set("kind", state.kind);
   for (const pick of picksToParams(state.picks)) params.append("pick", pick);
   return `?${params.toString()}`;

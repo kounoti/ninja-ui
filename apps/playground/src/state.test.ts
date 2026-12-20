@@ -6,15 +6,22 @@ describe("parseState", () => {
     expect(parseState("")).toEqual({
       view: "split",
       width: "full",
+      font: "yuji-boku",
       kind: null,
       picks: {},
     });
   });
 
   it("知らない値は既定に戻す", () => {
-    const state = parseState("?view=sideways&w=watch");
+    const state = parseState("?view=sideways&w=watch&font=unknown");
     expect(state.view).toBe("split");
     expect(state.width).toBe("full");
+    expect(state.font).toBe("yuji-boku");
+  });
+
+  it("フォントの選択を読み取る", () => {
+    expect(parseState("?font=reggae-one").font).toBe("reggae-one");
+    expect(parseState("?font=none").font).toBe("none");
   });
 
   it("案の選択と「元のまま」を読み分ける", () => {
@@ -31,6 +38,7 @@ describe("serializeState", () => {
     const state = {
       view: "after" as const,
       width: "phone" as const,
+      font: "none" as const,
       kind: "button",
       picks: { menu: null, button: "kimatata/button-kunai" },
     };
@@ -86,13 +94,16 @@ describe("splitPick / joinPick", () => {
 });
 
 describe("見た目(variant)つきの選択", () => {
-  const candidates = { button: ["kimatata/button-wood", "kounoti/button-shizumu"] };
+  const candidates = {
+    button: ["kimatata/button-wood", "kounoti/button-shizumu"],
+  };
   const variants = { "kimatata/button-wood": ["block", "carved", "endgrain"] };
 
   it("URL に書いて読むと、同じ選択に戻る", () => {
     const state = {
       view: "after" as const,
       width: "full" as const,
+      font: "yuji-boku" as const,
       kind: null,
       picks: { button: "kimatata/button-wood@carved" },
     };

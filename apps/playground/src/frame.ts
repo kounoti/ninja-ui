@@ -2,7 +2,7 @@ import type { Lab } from "@ninja-ui/labs/registry";
 import { defineLab, findLab, labsByKind } from "@ninja-ui/labs/registry";
 import compareCss from "./compare.css?inline";
 import { sampleFor } from "./samples";
-import { splitPick } from "./state";
+import { FONTS, type PreviewFont, splitPick } from "./state";
 import { applySwap } from "./swap";
 
 /**
@@ -22,7 +22,11 @@ const params = new URLSearchParams(location.search);
 if (params.get("mode") === "compare") {
   await renderCompare(params.get("kind"));
 } else {
-  await renderSite(params.getAll("pick"));
+  const requestedFont = params.get("font");
+  const font = FONTS.includes(requestedFont as PreviewFont)
+    ? (requestedFont as PreviewFont)
+    : "yuji-boku";
+  await renderSite(params.getAll("pick"), font);
 }
 
 /** 親の画面に結果を知らせる(どの案を、何か所に当てたか) */
@@ -30,7 +34,7 @@ function report(applied: { key: string; selector: string; count: number }[]) {
   parent.postMessage({ type: "ninja:applied", applied }, location.origin);
 }
 
-async function renderSite(picks: string[]): Promise<void> {
+async function renderSite(picks: string[], font: PreviewFont): Promise<void> {
   const response = await fetch(BEFORE_URL);
   const html = await response.text();
   const parser = new DOMParser();
@@ -55,6 +59,7 @@ async function renderSite(picks: string[]): Promise<void> {
       document.head.append(document.importNode(node, true));
     }
   }
+  applyPreviewFont(font);
 
   const scripts = Array.from(source.body.querySelectorAll("script"));
   for (const script of scripts) script.remove();
@@ -84,6 +89,37 @@ async function renderSite(picks: string[]): Promise<void> {
     applied.push({ key: lab.key, selector: lab.meta.replaces, count });
   }
   report(applied);
+}
+
+function applyPreviewFont(font: PreviewFont): void {
+  const fontFamilies: Partial<Record<PreviewFont, string>> = {
+    "yuji-boku": "Yuji Boku",
+    "kaisei-decol": "Kaisei Decol:wght@400;500;700",
+    "reggae-one": "Reggae One",
+    dotgothic16: "DotGothic16",
+  };
+  const family = fontFamilies[font];
+  if (!family) return;
+
+  const preconnect = document.createElement("link");
+  preconnect.rel = "preconnect";
+  preconnect.href = "https://fonts.googleapis.com";
+  document.head.append(preconnect);
+
+  const crossOrigin = document.createElement("link");
+  crossOrigin.rel = "preconnect";
+  crossOrigin.href = "https://fonts.gstatic.com";
+  crossOrigin.crossOrigin = "anonymous";
+  document.head.append(crossOrigin);
+
+  const stylesheet = document.createElement("link");
+  stylesheet.rel = "stylesheet";
+  const query = new URLSearchParams({ family, display: "swap" });
+  stylesheet.href = `https://fonts.googleapis.com/css2?${query}`;
+  document.head.append(stylesheet);
+
+  const cssFamily = family.split(":", 1)[0];
+  document.body.style.fontFamily = `"${cssFamily}", serif`;
 }
 
 function runScript(original: HTMLScriptElement): Promise<void> {

@@ -2,6 +2,7 @@ import { kinds as catalog, kindInfo, kindLabel } from "@ninja-ui/labs/kinds";
 import { labs, labsByKind } from "@ninja-ui/labs/registry";
 import {
   joinPick,
+  type PreviewFont,
   parseState,
   picksToParams,
   resolvePicks,
@@ -60,6 +61,7 @@ const picksBar = document.querySelector("#picks") as HTMLElement;
 
 function afterUrl(): string {
   const params = new URLSearchParams();
+  params.set("font", state.font);
   for (const pick of picksToParams(state.picks)) params.append("pick", pick);
   return `frame.html?${params.toString()}`;
 }
@@ -150,6 +152,22 @@ function renderPicks(): void {
 
   renderPanel();
   renderSummary();
+  if (state.view === "after" || state.view === "split") {
+    picksBar.prepend(
+      select(
+        "アフターのフォント",
+        [
+          { value: "yuji-boku", text: "Yuji Boku(筆文字)" },
+          { value: "kaisei-decol", text: "Kaisei Decol(和風)" },
+          { value: "reggae-one", text: "Reggae One(手描き)" },
+          { value: "dotgothic16", text: "DotGothic16(ゲーム風)" },
+          { value: "none", text: "なし(元のフォント)" },
+        ],
+        state.font,
+        (value) => setFont(value as PreviewFont),
+      ),
+    );
+  }
 }
 
 interface Applied {
@@ -256,6 +274,12 @@ function afterChange(): void {
   history.replaceState(null, "", serializeState(state));
   renderStage();
   renderSummary();
+}
+
+function setFont(font: PreviewFont): void {
+  state.font = font;
+  history.replaceState(null, "", serializeState(state));
+  renderStage();
 }
 
 /**

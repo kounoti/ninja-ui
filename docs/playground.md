@@ -143,8 +143,11 @@ pnpm dev:lan
 http://localhost:5173/?view=split&w=phone
 http://localhost:5173/?view=after&pick=button:kounoti/button-shizumu&pick=card:-
 http://localhost:5173/?view=after&pick=button:kounoti/button-shizumu@shu
+http://localhost:5173/?view=after&font=none
 http://localhost:5173/?view=compare&kind=tabs
 ```
+
+アフターと「並べる」では、上の選択欄からアフター側のフォントを切り替えられます。初期値は Yuji Boku です。URLの `font=` には `yuji-boku` / `kaisei-decol` / `reggae-one` / `dotgothic16` / `none` を指定できます。
 
 ## 動画
 
