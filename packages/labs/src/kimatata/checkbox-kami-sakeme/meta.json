@@ -1,0 +1,20 @@
+{
+  "author": "kimatata",
+  "kind": "checkbox",
+  "aim": "選ぶと紙が破れて穴が開き、紙片がほどけて飛ぶ",
+  "replaces": "label.check",
+  "variants": [
+    {
+      "name": "tear",
+      "aim": "紙の裂け目が広がり、破片が飛んで不規則な穴が残る"
+    },
+    {
+      "name": "punch",
+      "aim": "紙を丸く打ち抜いたような、すっきりした穴が開く"
+    },
+    {
+      "name": "fray",
+      "aim": "四方に繊維が裂ける、荒々しい穴が開く"
+    }
+  ]
+}
