@@ -10,6 +10,7 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { CORE_SRC, fail, LABS_SRC, parseArgs, pascal, ROOT, readKinds, SEGMENT } from "./lib.mjs";
+import { otherRelativeImports, sharedImports, useSharedBeside } from "./promote-lib.mjs";
 
 const { positional, options } = parseArgs(process.argv.slice(2), {
   flags: ["dry-run", "force"],
@@ -71,6 +72,8 @@ function outsideImports(source) {
 const writes = [];
 const warnings = [];
 const outside = new Set();
+/** 自分のフォルダの直下に置いた、案の間で共有するファイルの名前 */
+const shared = new Set();
 
 for (const file of readdirSync(labDir, { withFileTypes: true })) {
   if (file.isDirectory()) {
@@ -82,14 +85,37 @@ for (const file of readdirSync(labDir, { withFileTypes: true })) {
   if (file.name === "meta.json" || file.name === "NOTES.md") continue;
 
   const body = readFileSync(join(labDir, file.name), "utf8");
-  if (/\.(ts|js|mjs)$/.test(file.name)) {
+  const isCode = /\.(ts|js|mjs)$/.test(file.name);
+  if (isCode) {
     for (const name of outsideImports(body)) outside.add(name);
+    for (const name of sharedImports(body)) shared.add(name);
+    for (const spec of otherRelativeImports(body)) {
+      warnings.push(
+        `${file.name} が、案のフォルダの外の ${spec} を読んでいます。写していないので、手で直してください`,
+      );
+    }
   }
   const outName = file.name === "index.ts" ? `${tag}.ts` : file.name;
-  writes.push([
-    join(outDir, outName),
-    /\.(ts|js|mjs)$/.test(file.name) ? rewriteImports(body) : body,
-  ]);
+  writes.push([join(outDir, outName), isCode ? rewriteImports(useSharedBeside(body)) : body]);
+}
+
+// 案の間で共有するファイルは、採用した部品の隣に写す。試作の側は、他の案も使うので動かさない
+for (const name of shared) {
+  const sharedPath = join(LABS_SRC, user, `${name}.ts`);
+  if (!existsSync(sharedPath)) {
+    warnings.push(
+      `共有のファイル ${relative(ROOT, sharedPath)} が見つかりません。手で直してください`,
+    );
+    continue;
+  }
+  const body = readFileSync(sharedPath, "utf8");
+  for (const outsideName of outsideImports(body)) outside.add(outsideName);
+  if (/from\s+["']\.{1,2}\//.test(body)) {
+    warnings.push(
+      `${name}.ts が、さらに他のファイルを読んでいます。そちらは写していないので、手で移してください`,
+    );
+  }
+  writes.push([join(outDir, `${name}.ts`), rewriteImports(body)]);
 }
 
 const corePkg = JSON.parse(readFileSync(join(ROOT, "packages/core/package.json"), "utf8"));
